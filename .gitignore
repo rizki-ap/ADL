@@ -16,4 +16,4 @@ dataset/salford/wav/
 
 # Al-Emadi Drone Audio Dataset: licence forbids redistribution, keep audio out of git
 dataset/alemadi/*.zip
-dataset/alemadi/DroneAudioDataset-master/
+dataset/alemadi/Multiclass_Drone_Audio/
