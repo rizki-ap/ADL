@@ -1,30 +1,46 @@
-for components of hardware implementation
+The field has grown a lot, driven mainly by the war in Ukraine. Here are the main products and hardware approaches, grouped by type.
 
-All three microphones are listed at both distributors and cost about US$2–3 each in small quantities. The stock numbers below come from search snapshots that may be days or weeks old, so check the live pages before ordering.
+Deployed national-scale networks (Ukraine)
 
-**IM72D128V01XTMA1** (my top pick)
+Sky Fortress: about 14,000 sensors spread across Ukraine, each costing roughly $400–1,000. The first version used mobile phones as the processors. It feeds detections into Ukraine's national air-defence command network, "Virazh". Lithuania has also deployed it.
+united24media
+militarnyi
+Zvook: its fixed stations use half-metre curved "acoustic mirrors" to focus sound onto the microphone, and most cover about 200°. Its newer NW0 is a tactical sensor for FPV drones, including fiber-optic ones that RF detectors can't pick up. In NATO's BATT26 exercise in Latvia, Zvook tested its sensors on a moving vehicle for the first time.
+militarnyi
+defence-blog
+FENEK: uses masts with seven microphones each plus its own sound-filtering algorithm, and triangulates incoming drones to estimate their distance and altitude.
+bigsoundbank
+militarnyi
 
-- **DigiKey:** the US listing shows it shipping the same day with 131,098 units in stock, at about US$2.87 for one. DigiKey limits how many one customer can buy every 30 days, but a 16–32 mic array is well under that.
-- **Mouser (726-IM72D128V01XTMA1):** one snapshot showed only 111 in stock at US$2.64 each, or US$2.08 at quantity 10, while SnapEDA's distributor table listed 28,709 at Mouser. Stock looks volatile there.
-- **Watch the part number:** the XTSA1 variant is out of stock and discontinued at DigiKey. Order **XTMA1**.
+Western commercial and military products
 
-**IM69D130V01XTSA1** (cheapest proven option)
+Squarehead Technology, Discovair G2/G2+ (Norway): the G2+ is a passive array of 128 microphones with a built-in optical camera. Each sensor covers a 105° field of view, and four together give full 360° coverage. It also comes in a man-portable "Sentry Post" kit that works with ATAK.
+lanternfish-helicon-y9kx.squarespace.com
+cuashub
+Microflown AVISA, SkySentry (Netherlands): its acoustic vector sensors measure particle velocity along three axes plus sound pressure, so it is aimed at urban areas without clear line of sight and can also be extended to detect gunshots and blasts.
+opticalengineering.spiedigitallibrary.org
+unmannedairspace
+General Atomics, Fencepost: an acoustic surveillance system for passive, real-time detection of low-flying aerial threats.
+ga
+Neuron Soundware, Sound Shield (Czech Republic): AI-based detection using €100–150 sensors that draw 1 W each, initially aimed at power grids and other infrastructure.
+thenextweb
+Other European startups: Airspeed Electronics in the UK, with reported unit costs of £6.5k–12k; Arcani Systems (UK, part of NATO's DIANA accelerator); BeephoniX (Netherlands, a Radboud University spin-out); and Monava (Sweden, which claims TRL6 and runs a paid pilot).
+osinto
+osinto
 
-- **DigiKey:** 61,815 in stock, US$2.77 for one and about US$2.11 each at quantity 10.
-- **Mouser (726-IM69D130V01XTSA1):** 9,687 in stock, from US$2.25 each.
-- **Watch the part number:** DigiKey lists IM69D130V11XTSA2 as obsolete and recommends IM69D130**V01XTSA1** as the substitute.
+Research and DIY hardware builds
 
-**IM73D122V01XTMA1** (lowest noise)
+Raspberry Pi + ReSpeaker: a prototype built from a ReSpeaker 4-mic array board, a Raspberry Pi and the ODAS open-source audition software. This is the cheapest starting point.
+arxiv
+ReSpeaker beamforming (TU Delft thesis): tracked a drone with a ReSpeaker Mic Array v2.0 only about 5 cm across, while arrays in the literature are usually at least a metre wide.
+repository.tudelft.nl
+72-MEMS acoustic camera (NATO STO paper): a prototype using 72 MEMS microphones arranged in a hemisphere.
+sto.nato.int
+Fiber-optic microphone array (Wu et al.): detected drones up to 300 m away, with an azimuth error under 10°.
+aip
+Distributed MEMS + TDOA (Acta Acustica, 2026): real-time localization from a distributed MEMS microphone array using time-difference-of-arrival and a Random Forest classifier.
+acta-acustica.edpsciences.org
+8-channel outdoor array (Sensors, 2025): proposes a two-tier eight-channel array of NTG-2 and WS6 microphones as a practical hardware baseline for outdoor detection.
+nlm.nih.gov
 
-- **DigiKey:** about US$2.73. It also has a per-customer purchase limit and a 30-week factory lead time.
-- **Mouser:** availability is mixed. One older snapshot showed 0 in stock but backorderable, with 13,240 due on 9/17/2026 and a 30-week factory lead time. A Findchips listing later showed 2,022 in stock, at US$2.87 for one.
-
-**Evaluation boards (easier for a first test)**
-
-These "Flex" boards put the microphone on a small breakout, which saves you hand-soldering the tiny LGA package to start with.
-
-- **KITIM72D128V01FLEXTOBO1:** the IM72D128 board, with 52 in stock at DigiKey.
-- **KITIM73D122V01FLEXTOBO1:** the IM73D122 board, about €66 at DigiKey Ireland, which is expensive per channel.
-- **EVALIM69D130FLEXKITTOBO1:** the IM69D130 board, which DigiKey shows out of stock with no restock date.
-
-For the DE10 array, I'd order about 20 bare IM72D128V01XTMA1 from DigiKey (16 plus spares) and design a small PCB for them. If you want to test PDM capture first, buy one IM72D128 Flex kit. Both distributors ship internationally, but check shipping costs and import duties to Indonesia when you check out.
+For a list of companies, see the Osinto report on acoustic drone detection. The US Army's 2026 paper "Listening to the Sky" covers how Sky Fortress, Zvook and FENEK perform in operation. To prototype one yourself, a Raspberry Pi with a ReSpeaker or MiniDSP UMA-16 array running ODAS is the usual low-cost route.

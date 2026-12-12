@@ -17,3 +17,11 @@ dataset/salford/wav/
 # Al-Emadi Drone Audio Dataset: licence forbids redistribution, keep audio out of git
 dataset/alemadi/*.zip
 dataset/alemadi/Multiclass_Drone_Audio/
+
+# downloaded papers (copyrighted, keep out of public git)
+publication/pdf/
+
+# Python pipeline outputs (regenerate with python\train_detector.py)
+models/
+build/
+__pycache__/
