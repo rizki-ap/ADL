@@ -1,15 +1,17 @@
 # ADL — Python reference detector and classifier: first report
 
 **Date:** 12 December 2026  
-**Code:** `python/adl/`, `train_detector.py`, `train_classifier.py`, `detect.py`, `report_figures.py`  
+**Code:** `python/da_det_audio.py`, `da_det_features.py`, `da_det_data.py`, `da_det_metrics.py`, `da_det_train.py`, `da_det_train_classifier.py`, `da_det_detect.py`, `da_det_report_figures.py`  
 **Status:** first working version, evaluated on public datasets only
+
+> **Read `validation_report.md` (12 December) before quoting these numbers.** On a held-out test the detector holds up (AUC 0.990), but across datasets it does not: AUC 0.94 from DADS to Salford + ESC-50, and 0.81 in the other direction. The 5 % window false-alarm rate is about 85 alarm events per hour of no-drone audio.
 
 ## 1. Summary
 
-- **What it is:** a two-stage acoustic drone detector, plus an optional drone-type classifier, written in Python. Every step is designed to map onto the DE10-Standard FPGA.
+- **What it is:** an acoustic drone detector (one random forest on 116 window features, decision p(drone) > threshold), plus an optional drone-type classifier, written in Python. Every step is designed to map onto a Cyclone V SoC FPGA (now the DE10-Nano, see `verilog/`).
 - **Detector:** under recording-grouped cross-validation it reaches **AUC 0.99**. It detects **96 % of drone windows at 5 % false alarms** (1 s windows).
 - **Classifier:** on the four Salford drones, it identifies **90 % of windows** and **19 of 20 flights** (majority vote).
-- **Stage 1 (harmonicity):** a single dB threshold, AUC 0.83. It is a useful feature, but as a gate it only removes about a third of the noise windows.
+- **Harmonicity-only baseline:** a single dB threshold, AUC 0.83. It is the forest's most important feature, but as a gate it would only remove about a third of the noise windows, so the detector does not use it as a separate stage. (Earlier versions of this report called it "stage 1" and the forest "stage 2"; the tables keep those labels.)
 - **Main limitation:** the no-drone data is narrow (two DADS shards, 27 minutes). False alarms in a real outdoor scene are not yet measured.
 
 ## 2. Data
@@ -34,6 +36,7 @@
 1. Read any PCM or float WAV and mix it to mono.
 2. Remove DC. Many DADS clips carry a DC offset: 72 % of shard 04 and 21 % of shard 17.
 3. Resample to 16 kHz.
+4. Apply a one-pole DC blocker (about 5 Hz, `dc_k = 9`), the same filter as the FPGA input (`verilog/rtl/adl_dcblock.v`). This was added on 12 December for the FPGA version; see the note in section 4.
 
 ### 3.2 Frame features
 
@@ -82,6 +85,13 @@ Windows are 1 s long with a 0.5 s hop. Each window has 116 features:
 - **Thresholds:** they are set on the out-of-fold scores for a 5 % false-alarm rate.
 
 ## 4. Results
+
+> **Note (12 December, FPGA version):** the tables below come from the run before the DC blocker was added to the features. After retraining with it, on the same data:
+>
+> - **Detector, stage 2:** AUC 0.988, Pd 0.711 at 1 % FA and 0.941 at 5 % FA (it was 0.989, 0.712 and 0.955).
+> - **Drone type:** 91.1 % of windows and 19 of 20 events correct.
+>
+> Re-run the scripts in section 7 to refresh the tables and figures. The FPGA design and its checks are in `verilog/` (`verilog/docs/adl_fpga.md`).
 
 ### 4.1 Detector
 
@@ -150,7 +160,7 @@ The main confusion is Yuneec windows predicted as Matrice 300 (18 % of Yuneec wi
 
 ![Example detection](report_fig/example_detection.png)
 
-This is `detect.py` on a Matrice 300 flyover (Salford, mic 5, event 5).
+This is `da_det_detect.py` on a Matrice 300 flyover (Salford, mic 5, event 5).
 
 - **Detection:** 1.5–17.4 s and 18.4–19.4 s.
 - **Type:** M3, probability 0.93.
@@ -185,10 +195,10 @@ From `D:\GitHub\ADL`:
 
 ```powershell
 python -m pip install -U numpy scipy scikit-learn joblib matplotlib
-python python\train_detector.py            # writes models\detector_*.{joblib,json,npz}
-python python\train_classifier.py          # writes models\classifier_*.{joblib,json,npz}
-python python\report_figures.py            # redraws python\report_fig\*.png
-python python\detect.py dataset\salford\wav\Ed_M3_10_F15_N_E_dw_ev5_M5.wav --classify --plot figures
+python python\da_det_train.py            # writes models\detector_*.{joblib,json,npz}
+python python\da_det_train_classifier.py          # writes models\classifier_*.{joblib,json,npz}
+python python\da_det_report_figures.py            # redraws python\report_fig\*.png
+python python\da_det_detect.py dataset\salford\wav\Ed_M3_10_F15_N_E_dw_ev5_M5.wav --classify --plot figures
 ```
 
 The numbers in this report come from the run described in section 2. A run with all 174 Salford files will give slightly different values. Re-run the commands above and update the tables.

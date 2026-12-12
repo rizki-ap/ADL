@@ -25,3 +25,13 @@ publication/pdf/
 models/
 build/
 __pycache__/
+
+# FPGA simulation outputs (verilog/sim: make clean)
+verilog/sim/work/
+verilog/sim/*.hex
+
+# ESC-50 clone (CC BY-NC 3.0 audio; keep out of git) and validation outputs
+dataset/esc50/ESC-50/
+
+# generated drone audio (python/da_gen_*.py output)
+dataset/synth/

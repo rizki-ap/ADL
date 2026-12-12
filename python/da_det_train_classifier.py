@@ -1,5 +1,5 @@
 r"""
-train_classifier.py - drone-type classification on the Salford recordings (first experiment).
+da_det_train_classifier.py - drone-type classification on the Salford recordings (first experiment).
 
 Four classes: DJI Mini 3 Pro (3p), DJI FPV (Fp), DJI Matrice 300 (M3), Yuneec H520E (Yn).
 Same features as the detector, random forest, cross-validated by *event*: all
@@ -10,8 +10,8 @@ The data are small (4 drones, 3-7 events each, one site, one day), so treat the
 result as a feasibility check, not a performance claim.
 
 Usage (from D:\GitHub\ADL):
-    python python\train_classifier.py
-    python python\train_classifier.py --mics 5         # centre microphone only
+    python python\da_det_train_classifier.py
+    python python\da_det_train_classifier.py --mics 5         # centre microphone only
 Output: models\classifier_rf.joblib, models\classifier_report.json
 """
 
@@ -26,8 +26,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
-from adl.data import SALFORD_DRONES, FeatureCache, WindowSet, add_salford  # noqa: E402
-from adl.features import FeatureConfig, FeatureExtractor  # noqa: E402
+from da_det_data import SALFORD_DRONES, FeatureCache, WindowSet, add_salford  # noqa: E402
+from da_det_features import FeatureConfig, FeatureExtractor  # noqa: E402
 
 try:
     import joblib

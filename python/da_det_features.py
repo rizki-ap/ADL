@@ -10,6 +10,8 @@ size as the GSL `fft_2048` core):
     first 4 harmonics of each candidate f0 (+-1 bin tolerance). Whitening
     stops broadband/low-frequency noise from scoring as "harmonic".
   * spectral flatness, centroid and low-band energy ratio (< 1.5 kHz)
+Before framing, a one-pole DC blocker (~5 Hz) removes offset and infrasound, the
+same filter as the FPGA input (verilog/rtl/adl_dcblock.v).
 Per analysis window (default 1 s, 0.5 s hop) the frame values are summarised
 (mean / std / percentiles) into one fixed-length vector for the classifier.
 
@@ -20,8 +22,9 @@ same chain can be built in fixed point in the FPGA.
 from dataclasses import asdict, dataclass
 
 import numpy as np
+from scipy.signal import lfilter
 
-from .audio import FS
+from da_det_audio import FS
 
 
 @dataclass
@@ -37,6 +40,8 @@ class FeatureConfig:
     f0_max: float = 500.0
     n_harm: int = 4                # harmonics in the comb
     floor_bins: int = 17           # moving-mean width for the spectral floor
+    dc_k: int = 9                  # DC blocker y = x - x[-1] + (1 - 2^-k) y[-1], ~5 Hz (0 = off);
+                                   # identical to the FPGA's adl_dcblock.v
     low_band_hz: float = 1500.0
     win_s: float = 1.0             # analysis window
     hop_s: float = 0.5
@@ -86,6 +91,9 @@ class FeatureExtractor:
     def frames(self, x):
         """Frame-level features, shape (n_frames, n_frame_features)."""
         c = self.cfg
+        if c.dc_k:
+            a = 1.0 - 2.0 ** -c.dc_k
+            x = lfilter([1.0, -1.0], [1.0, -a], x)
         if len(x) < c.n_fft:
             x = np.pad(x, (0, c.n_fft - len(x)))
         n = 1 + (len(x) - c.n_fft) // c.hop

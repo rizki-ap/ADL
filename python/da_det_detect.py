@@ -1,14 +1,14 @@
 r"""
-detect.py - run the trained ADL detector (and optional drone-type classifier) on WAV files.
+da_det_detect.py - run the trained ADL detector (and optional drone-type classifier) on WAV files.
 
 For every 1 s window (0.5 s hop) it prints the stage-1 harmonicity score, the
 stage-2 drone probability and the decision, then lists the detected segments.
 
 Usage (from D:\GitHub\ADL):
-    python python\detect.py dataset\salford\wav\Ed_M3_10_F15_N_E_dw_ev1_M5.wav
-    python python\detect.py "dataset\DADS\dev\DADS_0_02_*.wav" --max 5 --quiet
-    python python\detect.py some.wav --plot figures      # save a picture: spectrogram + scores
-    python python\detect.py some.wav --classify          # also guess the drone type (Salford classes)
+    python python\da_det_detect.py dataset\salford\wav\Ed_M3_10_F15_N_E_dw_ev1_M5.wav
+    python python\da_det_detect.py "dataset\DADS\dev\DADS_0_02_*.wav" --max 5 --quiet
+    python python\da_det_detect.py some.wav --plot figures      # save a picture: spectrogram + scores
+    python python\da_det_detect.py some.wav --classify          # also guess the drone type (Salford classes)
 """
 
 import argparse
@@ -22,8 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
-from adl.audio import load  # noqa: E402
-from adl.features import FeatureConfig, FeatureExtractor  # noqa: E402
+from da_det_audio import load  # noqa: E402
+from da_det_features import FeatureConfig, FeatureExtractor  # noqa: E402
 
 try:
     import joblib
@@ -69,7 +69,7 @@ def main():
     th = args.threshold if args.threshold is not None else det["stage2_threshold"]
     clf = joblib.load(args.classifier) if args.classify and os.path.exists(args.classifier) else None
     if args.classify and clf is None:
-        print("No classifier model found; run train_classifier.py first.")
+        print("No classifier model found; run da_det_train_classifier.py first.")
 
     files = sorted({p for pat in args.files for p in glob.glob(pat)})[: args.max]
     for path in files:

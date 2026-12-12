@@ -1,10 +1,10 @@
 r"""
-report_figures.py - draw the figures used in python\report.md.
+da_det_report_figures.py - draw the figures used in python\report.md.
 
-Run after train_detector.py and train_classifier.py (they save the out-of-fold
+Run after da_det_train.py and da_det_train_classifier.py (they save the out-of-fold
 scores in models\). Usage, from D:\GitHub\ADL:
-    python python\report_figures.py
-    python python\report_figures.py --out python\report_fig
+    python python\da_det_report_figures.py
+    python python\da_det_report_figures.py --out python\report_fig
 """
 
 import argparse
@@ -145,7 +145,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     det = os.path.join(a.models, "detector_oof.npz")
     if not os.path.exists(det):
-        sys.exit(f"{det} not found - run python\\train_detector.py first")
+        sys.exit(f"{det} not found - run python\\da_det_train.py first")
     d = np.load(det, allow_pickle=False)
     roc(a.out, d)
     per_source(a.out, d)
