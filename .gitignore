@@ -1,0 +1,19 @@
+dataset/*.parquet
+dataset/wav/
+figures/
+
+# DADS: downloaded shards, extracted clips and figures are large and can be re-created
+dataset/DADS/parquet/
+dataset/DADS/wav/
+dataset/DADS/figures/
+dataset/**/*.parquet
+# selected dev set: keep the list (dev_metadata.csv), not the ~250 MB of audio
+dataset/DADS/dev/*.wav
+
+# Salford DroneNoise: original zip (742 MB) and extracted audio
+dataset/salford/*.zip
+dataset/salford/wav/
+
+# Al-Emadi Drone Audio Dataset: licence forbids redistribution, keep audio out of git
+dataset/alemadi/*.zip
+dataset/alemadi/DroneAudioDataset-master/

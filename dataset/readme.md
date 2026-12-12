@@ -5,7 +5,7 @@ huggingface
 Drone Audio Dataset (Al-Emadi, 2019): a GitHub repo at github.com/saraalemadi/DroneAudioDataset. The same group also made synthetic drone audio with GANs, and their mixed real-and-synthetic set handles both drone-vs-noise and drone-type classification. 
 huggingface
 arxiv
-DroneNoise Database (University of Salford): published in 2024 on Salford's figshare. It's useful for noise characteristics of specific drones. 
+DroneNoise Database (University of Salford): published in 2024 on Salford's figshare. It's useful for noise characteristics of specific drones. https://salford-repository.worktribe.com/output/3626643/dronenoise-database
 huggingface
 Multiclass drone signature dataset (College of Charleston, 2025): recordings from 32 drone categories split by brand and model, with raw audio plus spectrogram and MFCC plots for each. Use it if you want to identify the model, not just detect a drone. 
 arxiv
