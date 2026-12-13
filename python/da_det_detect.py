@@ -56,7 +56,9 @@ def main():
     ap.add_argument("--classifier", default=os.path.join(ROOT, "models", "classifier_rf.joblib"))
     ap.add_argument("--classify", action="store_true", help="also estimate the drone type")
     ap.add_argument("--threshold", type=float, help="stage-2 probability threshold (default: saved one)")
-    ap.add_argument("--channel", type=int, help="use only this channel (1 = first)")
+    ap.add_argument("--channel", type=int, help="use only this channel (1 = first); default: the array's "
+                    "detector mic for files in the array's layout, else the mix")
+    ap.add_argument("--array", default="uma8", help="device/mics/<name>.json the recordings come from (default uma8)")
     ap.add_argument("--max", type=int, default=20)
     ap.add_argument("--max-gap", type=float, default=1.0,
                     help="merge detected segments closer than this (s, default 1)")
@@ -73,7 +75,7 @@ def main():
 
     files = sorted({p for pat in args.files for p in glob.glob(pat)})[: args.max]
     for path in files:
-        x, fs = load(path, args.channel)
+        x, fs = load(path, args.channel, array=args.array)
         V, t, _ = ex.windows(x)
         s1 = V[:, det["stage1_index"]]
         p = det["model"].predict_proba(V)[:, 1]

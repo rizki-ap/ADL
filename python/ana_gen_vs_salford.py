@@ -7,16 +7,15 @@ height, 15 m/s, straight over the centre microphone M5 on a ground plate
 the closest approach (loudest 1 s in 100-4000 Hz):
     * octave-band levels 63 Hz - 4 kHz (dB SPL, absolute: the Salford files are in Pa)
     * spectrograms side by side
-With --fit it also grid-searches the three unsteady-loading amplitudes of
-da_gen_physic.Options (arm_depth, turbulence, selfnoise), which the steady
-theory cannot predict, for the best octave-band agreement (125 Hz - 2 kHz).
+The drone presets' loading parameters were fitted to the Salford HOVER
+recordings (ana_gen_fit_hover.py), so these flyovers are an independent check:
+nothing here is tuned to them.
 
 Usage (from D:\GitHub\ADL):
-    python python\ana_gen_vs_salford.py [--fit] [--fig python\gen_fig]
+    python python\ana_gen_vs_salford.py [--fig python\gen_fig]
 Needs dataset\salford\wav (M5 of the first flyover of each drone).
 """
 import argparse
-import itertools
 import os
 import sys
 
@@ -67,7 +66,6 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--salford", default=os.path.join(ROOT, "dataset", "salford", "wav"))
     ap.add_argument("--fig", default=os.path.join(HERE, "gen_fig"))
-    ap.add_argument("--fit", action="store_true")
     a = ap.parse_args()
     os.makedirs(a.fig, exist_ok=True)
     real, real_x = {}, {}
@@ -82,21 +80,7 @@ def main():
         real[name] = octave_levels(peak_segment(x, FS)[0], FS)
     cases = [c for c in CASES if c[0] in real]
 
-    if a.fit:
-        print("Grid search (arm_depth, turbulence, selfnoise); rms of the 125 Hz - 2 kHz octave differences:")
-        best = None
-        for arm, tu, sn in itertools.product([0.05, 0.10, 0.15], [0.01, 0.02, 0.03], [0.0, 0.01, 0.02]):
-            opt = phys.Options(ground=1.0, arm_depth=arm, turbulence=tu, selfnoise=sn)
-            d = np.concatenate([octave_levels(peak_segment(simulate(n, m, opt, 4.0), FS)[0], FS)[1:6] - real[n][1:6]
-                                for n, m, _ in cases])
-            e = float(np.sqrt(np.mean(d ** 2)))
-            print(f"  arm {arm:.2f}  turbulence {tu:.2f}  selfnoise {sn:.2f}: {e:5.1f} dB")
-            if best is None or e < best[0]:
-                best = (e, arm, tu, sn)
-        print(f"best: arm_depth {best[1]}, turbulence {best[2]}, selfnoise {best[3]} ({best[0]:.1f} dB rms)")
-
     opt = phys.Options(ground=1.0)
-    print(f"\nDefaults: arm_depth {opt.arm_depth}, turbulence {opt.turbulence}, selfnoise {opt.selfnoise}")
     print("Octave-band levels at the closest approach, generated minus real (dB):")
     print("  drone   " + "".join(f"{f:>7d}" for f in OCT) + "   total 100-4000 Hz")
     sims, diffs = {}, []

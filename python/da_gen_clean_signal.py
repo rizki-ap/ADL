@@ -63,7 +63,11 @@ def main(argv=None):
                     help="m: flyover - lateral offset of the track from the microphones; hover - horizontal distance")
     ap.add_argument("--heading", type=float, default=0.0, help="deg, flight direction (0 = +x)")
     ap.add_argument("--duration", type=float, default=10.0, help="s of audio (flyover: closest approach in the middle)")
-    ap.add_argument("--mics", default="single", help="single | salford | lineN:d (N mics, d m apart across the track)")
+    ap.add_argument("--mics", default="uma8",
+                    help="uma8 (default: the miniDSP UMA-8, device/mics/uma8.json) or another device file name | "
+                         "single | salford | lineN:d (N mics, d m apart across the track)")
+    ap.add_argument("--array-heading", type=float, default=0.0,
+                    help="deg: device arrays only - rotation of the array's x axis from the flight direction")
     ap.add_argument("--mic-height", type=float, default=1.2, help="m (0.01 = ground plate, as Salford)")
     ap.add_argument("--ground", type=float, default=0.8, help="reflection coefficient, 0 = free field")
     ap.add_argument("--no-absorption", action="store_true")
@@ -100,7 +104,7 @@ def main(argv=None):
         path = phys.hover(a.offset, 0.0, a.height, a.heading)
     else:
         path = phys.flyover(a.height, a.speed, a.duration, a.offset, a.heading)
-    mics = phys.mic_array(a.mics, a.mic_height)
+    mics = phys.mic_array(a.mics, a.mic_height, a.array_heading)
     opt = phys.Options(fs=a.fs, fs_src=6 * a.fs, n_stations=a.stations, thickness=not a.no_thickness,
                        arm_depth=a.arm_depth, turbulence=a.turbulence, selfnoise=a.selfnoise,
                        rpm_jitter=a.rpm_jitter, ground=a.ground or None, absorption=not a.no_absorption, seed=a.seed)
@@ -128,7 +132,10 @@ def main(argv=None):
         "flight": {"path": a.path, "height_m": a.height, "speed_m_s": path.speed, "heading_deg": a.heading,
                    "offset_m": a.offset, "start_m": path.start, "velocity_m_s": path.velocity},
         "air": {"temp_c": a.temp, "rh_pct": a.rh, "c_m_s": air.c, "rho_kg_m3": air.rho},
-        "mics": {"layout": a.mics, "positions_m": mics, "ground_reflection": a.ground},
+        "mics": {"layout": a.mics, "positions_m": mics, "ground_reflection": a.ground,
+                 **({"device": f"device/mics/{a.mics}.json", "array_heading_deg": a.array_heading,
+                     "channels": "one per microphone, in the device's microphone order (not the raw file layout)"}
+                    if a.mics not in ("single", "salford") and not a.mics.startswith("line") else {})},
         "options": asdict(opt),
         "truth": {"note": "reception time t at the microphones; drone position at t; per mic: range from the "
                           "drone at its emission time and the propagation delay",

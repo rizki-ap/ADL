@@ -13,7 +13,15 @@ Noise layers (any combination, --layers):
             (--pink-coherence)
     wind    gusty low-frequency noise, independent per microphone (wind on the
             windscreen): band 2-200 Hz, slow amplitude modulation
-    floor   microphone self-noise, white, --floor-db dB SPL in 50-8000 Hz
+    floor   microphone self-noise, white, --floor-db dB SPL in 50-8000 Hz. Default: the
+            self-noise of the target microphone (--mic, default uma8: Knowles
+            SPH1668LM4H-1, 28.5 dB(A) -> 29 dB SPL flat); --mic none to leave it out
+    infra   wind-pressure fluctuation below ~50 Hz (--infra-db): turbulent pressure on the
+            microphone / ground plate: flat below 2 Hz, f^-2.5 above, steep cut above 40 Hz,
+            with slow log-normal gusts (fitted to Salford). Below the detector band, but
+            it dominates the raw level of real outdoor recordings (Salford: 1-50 Hz power
+            11-16 dB above the 50-4000 Hz background on breezy days, 15-21 dB below on calm).
+            Level is relative to the 50-4000 Hz noise, so it does not change the SNR.
 
 Level: set by --snr, the drone-to-noise ratio in the 50-4000 Hz band, drone
 power taken in its loudest 1 s at microphone 0 (flyover: closest approach),
@@ -117,6 +125,27 @@ def layer_wind(rng, n, fs, ch):
     return out / out.std()
 
 
+def layer_infra(rng, n, fs, ch, fc=2.0, beta=2.5, f_cut=40.0, gust=0.5, gust_band=0.1, coherence=0.0):
+    """Wind-pressure infrasound, unit power in 1-50 Hz per channel (see module doc).
+    Power spectrum (1 + (f/fc)^2)^(-beta/2), cut steeply above f_cut; gust: rms (neper) of a
+    log-normal amplitude envelope of bandwidth gust_band Hz. Defaults fitted to the breezy
+    Salford flyovers (3p, Fp, Yn at M5): 20-50 Hz power 11 dB below 1-20 Hz, slope
+    -10..-14 dB/decade over 2-20 Hz after the detector's DC blocker, std of the <20 Hz
+    frame level 4.6-5.4 dB."""
+    def one():
+        m = n + 20 * fs
+        f = np.fft.rfftfreq(m, 1 / fs)
+        h = (1 + (f / fc) ** 2) ** (-beta / 4) / np.sqrt(1 + (f / f_cut) ** 8)
+        h[f < 0.2] = 0.0
+        x = np.fft.irfft(np.fft.rfft(rng.standard_normal(m)) * h, m)
+        g = sosfilt(butter(1, gust_band, "lowpass", fs=fs, output="sos"), rng.standard_normal(m))
+        g = g / (g.std() + 1e-12) * gust
+        return (x * np.exp(g - gust ** 2))[20 * fs:]
+    common = one() if coherence > 0 else 0.0
+    out = np.stack([np.sqrt(coherence) * common + np.sqrt(1 - coherence) * one() for _ in range(ch)])
+    return out / np.sqrt(band_power(out[0], fs, 1.0, 50.0))
+
+
 def layer_floor(rng, n, fs, ch, level_db):
     x = rng.standard_normal((ch, n))
     p = band_power(x[0], fs, 50.0, min(8000.0, 0.45 * fs))
@@ -134,6 +163,13 @@ def main(argv=None):
     ap.add_argument("--coherent", action="store_true", help="'real' layer: same segment on every channel")
     ap.add_argument("--pink-coherence", type=float, default=0.5, help="share of the pink noise common to all mics")
     ap.add_argument("--floor-db", type=float, default=None, help="add microphone self-noise, dB SPL in 50-8000 Hz")
+    ap.add_argument("--mic", default="uma8",
+                    help="device/mics/<name>.json whose capsule self-noise is added as the floor when --floor-db is "
+                         "not given (default uma8); 'none' = no floor")
+    ap.add_argument("--infra-db", type=float, default=None,
+                    help="add wind-pressure infrasound: its 1-50 Hz power in dB relative to the 50-4000 Hz noise "
+                         "(Salford: +11..+16 breezy, -15..-21 calm)")
+    ap.add_argument("--infra-coherence", type=float, default=0.0, help="share of the infrasound common to all mics")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("-o", "--out", help="output name without _noisy.wav (default: input name)")
     a = ap.parse_args(argv)
@@ -185,10 +221,21 @@ def main(argv=None):
         info["target_level_db"] = a.level_db
     if layers:
         noise *= np.sqrt(target / band_power(noise[0], fs))
-    if a.floor_db is not None:
-        noise += layer_floor(rng, n, fs, ch, a.floor_db)
-        info["floor_db_spl"] = a.floor_db
+    floor_db = a.floor_db
+    if floor_db is None and a.mic != "none":
+        from da_gen_physic import device_mics
+        cap = device_mics(a.mic)["capsule"]
+        floor_db = cap["self_noise_dba_spl"] + 0.5          # A-weighted -> flat 50-8000 Hz, white noise
+        info["floor_from"] = f"device/mics/{a.mic}.json: {cap['part']} self-noise {cap['self_noise_dba_spl']} dB(A)"
+    if floor_db is not None:
+        noise += layer_floor(rng, n, fs, ch, floor_db)
+        info["floor_db_spl"] = floor_db
     pn = band_power(noise[0], fs)
+    if a.infra_db is not None:
+        ref = pn if pn > 0 else (2e-5) ** 2 * 10 ** (a.level_db / 10.0)
+        noise += layer_infra(rng, n, fs, ch, coherence=a.infra_coherence) * np.sqrt(ref * 10 ** (a.infra_db / 10.0))
+        info["infra"] = {"db_re_band_noise": a.infra_db, "coherence": a.infra_coherence,
+                         "model": "(1+(f/2)^2)^-1.25, cut 40 Hz, log-normal gusts 0.5 Np at 0.1 Hz"}
     info.update({"drone_peak_band_db_spl": 10 * np.log10(p_drone / 4e-10), "drone_peak_t_s": t_peak,
                  "noise_band_db_spl": 10 * np.log10(pn / 4e-10) if pn > 0 else None,
                  "snr_db": 10 * np.log10(p_drone / pn) if pn > 0 else None})

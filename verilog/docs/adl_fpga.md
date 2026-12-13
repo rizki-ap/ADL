@@ -189,6 +189,6 @@ Two bugs were found and fixed in simulation:
 ## 9. Limits and next steps
 
 1. **Untested on hardware:** not built in Quartus and not run on the board. The first steps are `boards/de10_nano/readme.md` and the bring-up checks.
-2. **One detection channel:** both microphones are decimated, but the feature engine uses one input (ch0, ch1 or their average). Direction finding (GCC-PHAT / SRP-PHAT with the GSL `xc_engine`) needs more microphones and a multichannel capture ring.
+2. **One detection channel:** both microphones are decimated, but the feature engine uses one input (ch0, ch1 or their average). Direction finding (GCC-PHAT / SRP-PHAT with the GSL `xc_engine`) needs more microphones and a multichannel capture ring. **Target layout:** the miniDSP UMA-8 geometry (`device/mics/uma8.json`: centre mic + six on a 43 mm circle, 7 PDM channels = 4 PDM data lines with two mics each). The detector channel is the centre mic; `python/da_det_array.py` is the reference for the direction finder (band 500–3900 Hz, max delay 251 µs = 4 samples at 16 kHz, so the hardware needs sub-sample interpolation).
 3. **No audio capture to the HPS:** a capture ring would let the board record its own dataset (background noise and drones) with the deployed microphones. That is the data that would measure real false alarms.
 4. **Forest on the ARM:** moving the window statistics and the forest into the fabric is possible (about 120 KB of node tables) but brings no speed benefit at 2 windows per second.

@@ -1,3 +1,9 @@
+# Device
+
+**Target sensor for ADL: miniDSP UMA-8** (7 MEMS mics, 90 mm board, 8-channel raw USB mode). Geometry, channel map and capsule data: [`mics/uma8.json`](mics/uma8.json); notes, verification steps and what the geometry allows: [`mics/readme.md`](mics/readme.md).
+
+## Market and research survey
+
 The field has grown a lot, driven mainly by the war in Ukraine. Here are the main products and hardware approaches, grouped by type.
 
 Deployed national-scale networks (Ukraine)

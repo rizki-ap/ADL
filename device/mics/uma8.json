@@ -1,0 +1,117 @@
+{
+ "name": "uma8",
+ "title": "miniDSP UMA-8 (v1/v2) USB microphone array, 8-channel raw mode",
+ "default_target": true,
+ "frame": "array frame: origin at the centre microphone, z up out of the board's top (microphone) side, x towards outer microphone R0 (channel 2); azimuth from +x towards +y, elevation from the board plane",
+ "mics": [
+  {
+   "ch": 1,
+   "name": "C",
+   "xyz_m": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "ch": 2,
+   "name": "R0",
+   "xyz_m": [
+    0.043,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "ch": 3,
+   "name": "R1",
+   "xyz_m": [
+    0.0215,
+    0.03724,
+    0.0
+   ]
+  },
+  {
+   "ch": 4,
+   "name": "R2",
+   "xyz_m": [
+    -0.0215,
+    0.03724,
+    0.0
+   ]
+  },
+  {
+   "ch": 5,
+   "name": "R3",
+   "xyz_m": [
+    -0.043,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "ch": 6,
+   "name": "R4",
+   "xyz_m": [
+    -0.0215,
+    -0.03724,
+    0.0
+   ]
+  },
+  {
+   "ch": 7,
+   "name": "R5",
+   "xyz_m": [
+    0.0215,
+    -0.03724,
+    0.0
+   ]
+  }
+ ],
+ "channels_in_file": 8,
+ "unused_channels": [
+  8
+ ],
+ "detector_channel": 1,
+ "geometry_status": "ASSUMED: 6 microphones on a 43 mm radius circle plus one in the centre, channel 1 = centre, channels 2-7 counter-clockwise from +x, channel 8 spare. Verify the radius with a ruler and the channel order with a tap test (util in device/mics/readme.md) before trusting direction estimates.",
+ "board": {
+  "diameter_m": 0.09,
+  "height_m": 0.014,
+  "interface": "USB Audio Class 2 (driverless on macOS/Linux, ASIO driver on Windows)",
+  "modes": "8-channel raw (use this: no beamforming, no AGC, no noise suppression, no digital gain) or 2-channel DSP",
+  "sample_rates_hz": [
+   11025,
+   16000,
+   32000,
+   44100,
+   48000
+  ],
+  "bits": 24,
+  "record_fs_hz": 48000
+ },
+ "capsule": {
+  "part": "Knowles SPH1668LM4H-1",
+  "type": "MEMS, PDM, bottom port, omnidirectional",
+  "sensitivity_dbfs_at_94db_spl": -29.0,
+  "sensitivity_tolerance_db": 1.0,
+  "snr_dba": 65.5,
+  "self_noise_dba_spl": 28.5,
+  "aop_db_spl": 122.0,
+  "full_scale_db_spl": 123.0,
+  "response": "nominally flat 100 Hz - 10 kHz (datasheet curve, no numeric tolerance); low-frequency roll-off not stated",
+  "sensitivity_status": "datasheet value for the capsule's PDM output; the UMA-8 raw path may add its own scaling - calibrate with a 94 dB SPL / 1 kHz calibrator before quoting absolute levels"
+ },
+ "derived": {
+  "aperture_m": 0.086,
+  "min_spacing_m": 0.043,
+  "max_tdoa_us": 250.7,
+  "max_tdoa_samples_48k": 12.04,
+  "max_tdoa_samples_16k": 4.01,
+  "spatial_alias_hz": 3988,
+  "note": "c = 343 m/s; the generator and locator recompute these from the positions"
+ },
+ "sources": [
+  "miniDSP UMA-8 datasheet / user manual (7 x Knowles SPH1668LM4H, 90 mm, 24 bit @ 11-48 kHz, 8-channel raw mode)",
+  "Knowles SPH1668LM4H-1 datasheet (sensitivity -29 dBFS, SNR 65.5 dB(A), AOP 122 dB SPL)"
+ ]
+}

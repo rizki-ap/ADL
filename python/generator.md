@@ -1,33 +1,42 @@
 # ADL drone-sound generator: physics, checks, calibration
 
-**Version:** 1.0, 12 December 2026  
+**Version:** 1.1, 13 December 2026. Version 1.1 adds periodic blade loading, rotor rpm spread and per-drone values, all fitted to real hovers.  
 **Files:**
 
 - `da_gen_physic.py` (library), `da_gen_clean_signal.py` (stage 1), `da_gen_add_noise.py` (stage 2)
-- Checks: `test_gen_physics.py`, `ana_gen_vs_salford.py`, `ana_det_on_synth.py`
+- Fitting: `ana_gen_fit_hover.py`
+- Checks: `test_gen_physics.py`, `ana_gen_vs_salford.py`, `ana_det_on_synth.py`, `ana_gen_realism.py`
 - Figures: `gen_fig/`
 
-The generator computes the sound of a multirotor from the forces its blades exert on the air as they rotate and fly. It is a hybrid of first-principles acoustics and three empirical loading amplitudes:
+The generator computes the sound of a multirotor from the forces its blades exert on the air as they rotate and fly. It is a hybrid of first-principles acoustics and a few empirical values per drone:
 
 - **From first principles:** the rotor loads come from momentum theory, and the sound from the Ffowcs Williams–Hawkings (FW-H) equation. The propagation effects are Doppler, spreading, ground reflection and air absorption.
-- **Fitted:** the unsteady loading (turbulence, arm passage), which no steady theory can predict, is fitted to real recordings.
+- **Fitted to real hovers:** five values per drone that no steady theory can predict:
+  - the periodic loading (amplitude and decay);
+  - the rotor rpm spread;
+  - the turbulence;
+  - the thrust coefficient.
+
+  The flyovers are kept for checking.
 
 ## 1. Signal path
 
 | Step | Model | Source |
 |---|---|---|
 | Thrust per rotor | T = W / (N cos α); α = tilt that balances body drag ½ρV²·CdA | force balance |
-| Rotor speed | T = C_T ρ A (ΩR)², C_T = 0.012 (fixed-pitch propeller) | rotor similarity |
+| Rotor speed | T = C_T ρ A (ΩR)²; C_T fitted so the hover blade-pass frequency matches the recordings | rotor similarity |
 | Torque | Q = (κ T v_i + σ C_d0/8 · ρ A (ΩR)³) / Ω, v_i = √(T / 2ρA) | momentum + blade-element theory (Leishman, *Principles of Helicopter Aerodynamics*) |
 | Radial distribution | 6 Gauss stations per blade, dT/dr and dD/dr ∝ r², scaled to T and Q | uniform lift coefficient |
 | Blade motion | Element position = drone track + body rotation (heading, tilt) + hub offset + r(cos ψ, sin ψ, 0); ψ = ∫Ω dt; velocity by differentiation | kinematics |
 | Load variation | × dynamic-pressure ratio \|v_inplane\|² / ((Ωr)² + V²): the advancing/retreating blade, and thrust ∝ Ω² when the rpm changes | quasi-steady aerodynamics |
-| Arm passage | × (1 − d · exp(−½ (Δψ/σ)²)), σ = arm width / (2r), once per revolution per blade | rotor–airframe interaction |
-| Turbulence | × (1 + n_b(t)), band-limited random (20–600 Hz), one process per blade | inflow turbulence |
-| Rotor speed | Ω_k(t) = Ω₀ (1 ± trim + e_k(t)): rear rotors faster in forward flight; e_k slow random (1 %, 2 Hz) | flight-controller corrections |
+| **Periodic loading** (v1.1) | × (1 − Σ_k a_k cos(k Δψ)), a_k = A · k^−n, k = 1…80, where Δψ is the blade azimuth relative to its arm | inflow distortion fixed to the airframe (arms, body, other rotors); A and n fitted per drone |
+| Turbulence | + √q · n_b(t), band-limited random (20–600 Hz), one process per blade. A gust w′ changes the angle of attack by w′/U, so the load change scales with U·w′ | inflow turbulence; rms fitted per drone. **v1.3:** × `turb_fwd` in forward flight (linear up to 15 m/s; m300 = 4, others 1) |
+| **Load drift** (v1.2) | the unsteady part (periodic + turbulent) × (1 + m·g_k(t)), g_k slow random (0.4 Hz), one per rotor | the inflow distortion and the turbulence a rotor ingests change with gusts and the controller's corrections; m (`load_mod`) fitted per drone |
+| Rotor speed | Ω_k(t) = Ω₀ (1 ± trim + s_k + e_k(t)): rear rotors faster in forward flight; s_k a static difference between rotors (fitted); e_k slow random (1 %, 2 Hz) | flight-controller corrections |
 | Sound | FW-H, Farassat formulation 1, compact sources (below) | Farassat, NASA/TM-2007-214853 |
 | Ground | Image source: the observer mirrored in z = 0, reflection coefficient R_g (0.8 default; 1 for a ground plate) | image-source method |
 | Air | ISO 9613-1 absorption, applied as a time-varying filter at the drone's current range | ISO 9613-1:1993 |
+| **Microphones** (default) | the miniDSP UMA-8 from `device/mics/uma8.json`: 7 omnidirectional points (centre + 43 mm ring), lying flat at `--mic-height` (1.2 m), x axis along the flight direction unless `--array-heading`; one output channel per mic in device order. Stage 2 adds the capsule self-noise (29 dB SPL, 50–8000 Hz) unless `--floor-db` / `--mic none` | device file (shared with the detector, read directly) |
 
 **FW-H, compact form.** Each blade element is a point force **F** on the fluid plus a small rigid volume V:
 
@@ -58,48 +67,88 @@ Doppler shift, the convective amplification 1/|1 − M_r|, the 1/r spreading and
 
 The only angle not compared is 60°. There the thrust and torque terms cancel almost exactly (−13 dB SPL against about 37 dB at 120°), and the far-field formula's neglected terms decide the residue.
 
-## 3. Comparison with real flyovers (`ana_gen_vs_salford.py`)
+## 3. Fitting to real hovers (`ana_gen_fit_hover.py`)
 
-The Salford flyovers were recreated with each drone's preset, flying at 10 m height and 15 m/s over a ground-plate microphone. The comparison is at the closest approach.
+A drone hovering 10 m above a microphone is the cleanest view of its tones. Directly below the rotors, steady loads radiate nothing. So every blade-pass harmonic m heard there comes from the azimuth-varying load of order k = m·B, and the measured tone ladder gives the a_k directly.
 
-**Unsteady loading amplitudes.** These cannot be predicted by the steady theory, so they were fitted on the four drones together (grid search, octave bands 125 Hz–2 kHz):
+**Per drone (Salford hovers, centre microphone, ground plate):**
 
-| Amplitude | Value |
+1. Measure the blade-pass frequency, the width of its peak and the tone ladder (harmonics 1–8, each above the broadband floor between tones).
+2. Set C_T so that the hover rpm matches the measured blade-pass frequency.
+3. Set the turbulence so that the floor between tones matches.
+4. Simulate with a flat loading spectrum, take a_k from the level ratios, and fit a_k = A·k^−n.
+5. Simulate again with the fit and compare.
+
+| Drone | Hover files | BPF | C_T | A | n | rpm spread | turbulence | Ladder residual |
+|---|---|---|---|---|---|---|---|---|
+| mini (3p) | 3 events | 212 Hz | 0.0111 | 0.121 | 1.51 | 3.4 % | 0.022 | 1.1 dB |
+| m300 (M3) | 1 | 87 Hz | 0.0108 | 0.039 | 1.19 | 6.3 % | 0.0051 | 2.3 dB |
+| h520e (Yn, with payload) | 1 | 150 Hz | 0.0180 | 0.067 | 1.19 | 2.7 % | 0.0096 | 2.1 dB |
+
+![Hover fit](gen_fig/hover_fit.png)
+
+The ladder decays roughly as k^−1.2 to k^−1.5 for all three drones. The rotors of a hovering drone run up to 6 % apart (yaw and balance control), which splits every harmonic into a cluster of lines; the rpm spread reproduces that.
+
+**Drones without a hover recording:** mavic borrows mini's values, and fpv uses the mean of the fitted drones. Both are marked as not fitted in the presets. Any other `DroneSpec`, such as the entries in `python/drone_catalog`, gets the same mean values by default (A 0.075, n 1.3, rpm spread 4 %, turbulence 0.012). That gives a plausible tone ladder, but nothing has been fitted for those drones.
+
+**Turbulence:** it came out much lower than version 1.0 assumed (0.005–0.022 instead of 0.03). Version 1.0 had fitted turbulence to the flyovers, where it was making up for the missing tones.
+
+## 3b. Time fluctuation, fitted to the same hovers (`ana_gen_fluct.py`)
+
+A hover over the microphone has no geometry change, so every change of level over time comes from the drone or the air. The script measures, on real and generated hovers (generated ones with background at the real file's quietest level):
+
+- `level_std_50`: std of the 32 ms frame level within 1 s, above 50 Hz;
+- `slow_*`: drift of the 50 Hz–1 kHz and 1–4 kHz level at 0.25–2 Hz;
+- band, tone and blade-pass-frequency fluctuation (for information).
+
+v1.1 drifted 3–6 times too little (0.2–0.4 dB against 1.1–1.2 dB real). Four mechanisms were tried one at a time:
+
+| Mechanism (option) | Effect on the drift |
 |---|---|
-| Arm-passage dip `arm_depth` | 0.05 |
-| Turbulence rms `turbulence` | 0.03 |
-| High-band self-noise `selfnoise` | 0 |
+| attitude wobble ±2° (`attitude_jitter`) | none: the periodic loading radiates on the axis whatever the tilt |
+| position wander 0.3 m (`wander`) | none at 10 m |
+| common rpm jitter 1.5 % (`rpm_jitter`, `rpm_common`) | none: 1.5 % rpm is only ~0.3 dB of loading |
+| **slow drift of each rotor's unsteady loading** (`load_mod`) | **matches**, once it is slow (0.4 Hz); at 1 Hz it over-shoots the within-second fluctuation |
 
-**Result with these defaults (generated minus real, dB):**
+`--fit` picks `load_mod` per drone from a grid (real / generated, dB):
+
+| Drone | load_mod | slow 50–1k | slow 1–4k | level_std_50 |
+|---|---|---|---|---|
+| mini | 0.6 | 1.32 / 1.39 | 1.41 / 1.50 | 0.68 / 0.75 |
+| m300 | 0.4 | 0.99 / 1.00 | 1.36 / 1.12 | 0.60 / 0.66 |
+| h520e | 0.2 | 0.47 / 0.50 | 0.39 / 0.41 | 0.40 / 0.41 |
+
+The small 249 g drone drifts most (60 % rms of its unsteady loading), the hexacopter least. mavic borrows 0.6 from mini, fpv takes 0.4. The other three options stay in the generator (default 0) for scenes that need them, e.g. `wander` for a hovering target (it is included in the ground truth).
+
+**Finding: the real "level fluctuation" is mostly not the drone.** In the quiet Salford recordings 60–98 % of the power is below 20 Hz (wind pressure on the ground plate). The detector's `level_std` sums all bins, so in those files it measures the wind: 5 dB in the mini hovers, 0.5 dB above 50 Hz. See section 6.
+
+## 4. Independent check: real flyovers (`ana_gen_vs_salford.py`)
+
+The Salford flyovers were recreated: same drone, 10 m height, 15 m/s, ground-plate microphone. Nothing in version 1.1 was fitted to these flyovers.
+
+**Octave bands at the closest approach, generated minus real (dB):**
 
 | Drone | 63 | 125 | 250 | 500 | 1k | 2k | 4k | Total 100–4000 Hz, real / generated |
 |---|---|---|---|---|---|---|---|---|
-| M300 | −6.0 | −7.2 | +4.5 | +6.4 | +6.8 | +1.9 | −0.2 | 70.7 / 74.8 dB SPL |
-| Mini 3 Pro | −19.0 | −8.5 | −7.7 | −1.0 | +0.3 | −2.1 | −6.0 | 54.6 / 49.1 dB SPL |
-| FPV | −14.3 | −3.7 | +9.6 | +2.4 | +2.4 | −8.2 | −12.3 | 59.3 / 56.4 dB SPL |
-| H520E | −12.3 | −15.6 | +10.4 | +5.6 | +7.0 | +2.2 | −3.1 | 61.4 / 64.8 dB SPL |
+| M300 | −7.7 | −2.4 | −3.6 | −5.4 | −4.2 | −5.4 | −7.4 | 70.7 / 66.1 dB SPL |
+| Mini 3 Pro | −22.5 | −10.9 | −5.0 | +0.1 | +0.3 | −0.4 | −2.5 | 54.6 / 51.0 dB SPL |
+| FPV (not fitted) | −22.7 | −11.2 | +2.6 | +3.2 | +3.6 | −2.4 | −2.1 | 59.3 / 59.1 dB SPL |
+| H520E | −23.2 | +3.0 | −0.5 | +1.3 | +3.3 | +2.2 | +0.6 | 61.4 / 63.6 dB SPL |
 
-The rms difference over 125 Hz–2 kHz and the four drones is **6.8 dB**. Overall levels agree within 3–6 dB with no level fitted per drone.
+**The rms difference over 125 Hz–2 kHz is 4.6 dB.** Version 1.0 reached 6.8 dB, and its loading had been fitted to these same flyovers.
 
-- **63–125 Hz:** the real recordings are louder, partly because of wind on the microphones (the strongest component of several Salford flyovers is at 40–50 Hz).
+- **63–125 Hz:** the real flyovers are louder. That is mostly wind on the microphones (their strongest component is often at 40–50 Hz), not drone sound.
 
 ![Octave bands](gen_fig/salford_octaves.png)
 ![Spectrograms](gen_fig/salford_spectrograms.png)
 
-**What the spectrograms show:**
+**The spectrograms:**
 
-- **M300:** it looks real: the Doppler-shifted BPF, broadband noise peaking at the closest approach, and similar spread in time and frequency.
-- **Mini 3 Pro:** a real one shows a **ladder of strong BPF harmonics** (about 230, 470, 700, 950 Hz). The generator produces the fundamental and broadband noise, but too little of the higher harmonics.
+- **Generated Mini:** it now shows a wavy harmonic ladder.
+- **Real Mini:** its tones are steadier and stronger far from the closest approach.
+- **Why:** in the generator the periodic loading is mostly axial thrust. Its sound radiates downward and weakens at shallow angles, so the tones fade when the drone is far away. Real drones keep their tones at low elevation, which points to in-plane forces and motor tones (section 7).
 
-Those harmonics come from periodic unsteady loading the model does not have yet:
-
-- blade-to-blade differences;
-- rotor–rotor and blade–wake interaction;
-- motor and electromagnetic tones.
-
-This is the next physics to add.
-
-## 4. Does the detector hear generated drones? (`ana_det_on_synth.py`)
+## 5. Does the detector hear generated drones? (`ana_det_on_synth.py`)
 
 Each preset flew past one microphone at 30 m height and 10 m/s, with horizontal miss distances of 0–200 m.
 
@@ -108,47 +157,91 @@ Each preset flew past one microphone at 30 m height and 10 m/s, with horizontal 
 
 The detector read only the WAV. The result is the share of windows within ±2 s of the closest approach that were flagged as drone.
 
+**Noisy, version 1.1:**
+
 | Closest distance | 29 m | 38 m | 58 m | 104 m | 202 m |
 |---|---|---|---|---|---|
-| mini, clean | 0.14 | 0.00 | 0.00 | 0.75 | 0.00 |
-| mavic, clean | 1.00 | 1.00 | 1.00 | 1.00 | 0.00 |
-| fpv, clean | 0.57 | 0.00 | 0.00 | 0.00 | 0.00 |
-| h520e, clean | 1.00 | 0.86 | 0.00 | 1.00 | 0.00 |
-| m300, clean | 0.43 | 1.00 | 1.00 | 1.00 | 0.00 |
-| m300, noisy (SNR +17 … −8 dB) | 0.43 | 0.00 | 0.12 | 0.00 | 0.00 |
-| other drones, noisy (SNR +4 … −31 dB) | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| mini | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| mavic | **1.00** (+1.6 dB) | 0.00 (−2.8) | 0.00 | 0.00 | 0.00 |
+| fpv | **0.57** (+1.5 dB) | 0.29 (−2.3) | 0.00 | 0.00 | 0.00 |
+| h520e | **0.71** (+2.8 dB) | 0.00 (−1.4) | 0.00 | 0.00 | 0.00 |
+| m300 | **0.71** (+7.8 dB) | **0.86** (+3.2) | **1.00** (+1.8) | 0.00 (−3.4) | 0.00 |
+
+**Generated drones at 0 dB SNR or above are now detected 81 % of the time on average, against 9 % for version 1.0.** For comparison, real Salford drones mixed into real noise were detected 46 % of the time at 0 dB (`validation_report.md`, section 4.4).
+
+The exception is the mini: it is still not detected once noise is added, and only partly without noise.
 
 ![Detector vs distance](gen_fig/det_vs_distance.png)
 
-**The detector, trained only on real recordings, does not reliably recognise generated drones.** On clean audio the result jumps around with distance. With background noise it almost never fires, even at 0 to +4 dB SNR, where it still detected 46 % of real Salford drones mixed into real noise (`validation_report.md`, section 4.4).
+## 6. Can a classifier tell generated from real? (`ana_gen_realism.py`)
 
-There are two causes, and both are expected at this stage:
+For every Salford flyover file (42 files at microphones M1, M5 and M9), the generator makes the same scene. A random forest then learns real vs generated from the detector's 116 window features. It uses only windows within 6 dB of the loudest, where the drone dominates, with grouped 5-fold cross-validation. `--cache` keeps the simulated drones, so a change of background re-runs in a minute instead of 25.
 
-- **The generator is missing the harmonic ladder** that real small drones have (section 3). The detector relies on that ladder.
-- **The detector has never seen this kind of background.** Pink and wind noise are new to it.
+**Background of the generated twin (`--bg`).** The classifier must judge the drone, not the background, so the background is matched as closely as possible:
 
-What to do next:
+| `--bg` | Above 50 Hz | Below 50 Hz |
+|---|---|---|
+| `v1` (up to v1.2) | pink + wind at the real quietest second's 50–4000 Hz power | whatever pink + wind gives (≈ 6 dB below the 50–4000 Hz band, steady) |
+| `infra` | same, high-passed at 50 Hz | fitted wind-pressure infrasound at the real file's 1–50 Hz power |
+| **`match`** (default) | Gaussian noise with the real quietest second's spectrum (1/6-octave smoothed) | fitted infrasound at the real file's 1–50 Hz power |
 
-- Add the periodic-loading harmonics (section 6).
-- Repeat this test. It is now the main measure of the generator's realism.
-- Only then use generated audio to augment training, and keep a held-out real test set to check that it helps.
+Results (features: real mean → generated mean):
 
-## 5. Limits
+| Generator / background | AUC (0.5 = indistinguishable) | Features that give it away |
+|---|---|---|
+| v1.0 / v1 | 1.000 | level fluctuation within 1 s (real 4.1 dB, generated 1.7 dB), MFCC 2–3, fluctuation of the 3–4 kHz bands |
+| v1.1 / v1 | 1.000 | mel10, level fluctuation (4.1 → 1.9 dB), MFCC 9 and 11 |
+| v1.2 / v1 | 1.000 | mel10 (1.17 → −0.31), level fluctuation (4.07 → 2.00 dB), harmonicity (9.3 → 13.1 dB), MFCC 9–11 |
+| v1.2 / infra | 0.999 | mel10, mel09, high-band fluctuation; **level fluctuation and harmonicity gone** |
+| v1.2 / match | 0.997 | mel10 (1.17 → −0.02), mel21, MFCC 9–11 |
+| **v1.3 / match** | **0.988** | **3–4 kHz band fluctuation (mel35–39 std 0.40 → 0.30)**, spectral tilt (centroid 359 → 462 Hz, MFCC 3, mel00, mel35), mel06 |
 
-1. **Unsteady loading is empirical.** Three amplitudes are fitted to one site, one day and four drones. Other drones, propellers or wind will differ.
-2. **Higher BPF harmonics of small drones are underpredicted** (see above).
-3. **Motor noise is missing:** there are no electromagnetic tones and no motor or gearbox noise.
-4. **Quadrupole noise is neglected.** That is fine at tip Mach numbers of 0.14–0.27.
-5. **Simplified propagation:**
-   - flat ground with one real reflection coefficient, which ignores frequency-dependent ground impedance;
-   - no refraction by wind or temperature gradients;
+(mel10 is 473–583 Hz; earlier versions of this file called it 300–400 Hz, which was wrong.)
+
+**What v1.3 fixed:**
+
+- **Infrasound** (`da_gen_add_noise.py --infra-db`, below): the real `level_std` was wind on the ground plate, not the drone. With it matched, level fluctuation and harmonicity drop out of the top features.
+- **FPV blade-pass frequency:** the real Fp flyovers have their tones at ~525 Hz (516, 1032, 1548 Hz overhead), the unfitted preset at ~712 Hz. That put the FPV's fundamental in the wrong mel band and was the main source of the mel10 give-away. `ct` 0.014 → 0.0258.
+- **M300 tones in forward flight:** too clean (harmonicity 15 dB, real 9.5) while its spectrum matched to ±0.2 dB. Faster rpm jitter and more turbulence both help; `turb_fwd` = 4 (turbulence at 15 m/s is 4× the hover value: wake and body-wake ingestion) brings it to ~10.5 dB and also improves the low bands. Fitted on one file (ev2, M5); checked on M1. The Yuneec does not need it (more turbulence made its spectrum worse).
+
+**Still separable (AUC 0.988):**
+
+- **Fast fluctuation of the 3–4 kHz bands:** real frame-to-frame std 0.40, generated 0.30. The generated high frequencies come mainly from steady high-order loading harmonics; real ones are more broadband and intermittent.
+- **Spectral tilt:** real flyovers have relatively more below 350 Hz and less at 2–4 kHz (Yuneec: +1.5 to +3 dB low, −1 dB high; mini: about half that). The low-order forward-flight harmonics are stronger in reality: in-plane loading is not modelled (limit 2).
+
+### Infrasound layer (`da_gen_add_noise.py --infra-db`)
+
+Turbulent wind pressure on the microphone / ground plate. Spectrum (1 + (f/2 Hz)²)^−1.25, cut steeply above 40 Hz; slow log-normal gusts (0.5 Np at 0.1 Hz); independent per microphone unless `--infra-coherence`. Fitted to the breezy Salford flyovers (3p, Fp, Yn at M5):
+
+| Statistic (after the detector's DC blocker) | Real | Layer |
+|---|---|---|
+| 20–50 Hz power re 1–20 Hz | −9 … −13 dB | −11.5 dB |
+| slope 2–20 Hz | −10 … −14 dB/decade | −14 dB/decade |
+| std of the <20 Hz frame level | 4.6–5.4 dB | 4.8 dB |
+| slow envelope std | 5.2–5.8 dB | 5.7 dB |
+
+`--infra-db` sets its 1–50 Hz power relative to the 50–4000 Hz noise, so it does not change the SNR: +11…+16 dB on breezy days, −15…−21 dB on calm ones (Salford M3 days). It sits below the detector band, but the detector's `level` feature sums all bins, so it changes `level_std` (see the detector note in section 7).
+
+## 7. Limits
+
+1. **Fitted values:** six per drone, fitted on 1–3 hovers on one day at one site; fpv's `ct` and m300's `turb_fwd` from one flyover set each. Other propellers, payloads or wind will differ. Mavic and the fpv loading are not fitted.
+2. **Loading is mostly axial:** periodic loading is applied the same way to thrust and drag, so tones fade at shallow angles more than in real recordings.
+3. **No motor tones:** no electromagnetic tones and no motor or gearbox noise.
+4. **Time fluctuation is fitted on hovers only** (`load_mod`, 1–3 recordings per drone, no-wind day). Atmospheric scintillation over long paths is not modelled; at 10 m it is small, at 100 m+ it is not.
+5. **Quadrupole noise is neglected,** which is fine at tip Mach numbers of 0.14–0.27.
+6. **Simplified propagation:**
+   - flat ground with one real reflection coefficient;
+   - no refraction;
    - no turbulence scattering.
-6. **Rotor loads come from momentum theory with C_T fixed,** not from the real propeller geometry.
-7. **Flight paths:** only straight lines and hover. No manoeuvres, acceleration or climb.
+7. **Flight paths:** only straight lines and hover.
+8. **Detector note (not a generator limit):** the detector's `level` feature sums every FFT bin, so wind infrasound below 20 Hz drives its `level_std` in real outdoor recordings. Computing the level over 50–4000 Hz (as the other features do) would make the detector more robust to wind. That change touches the Verilog feature engine too.
 
-## 6. Next steps
+## 8. Next steps (in order of the realism test)
 
-1. Periodic loading harmonics: a per-blade load offset and a harmonic loading spectrum a_k ∝ k^−n. Fit them on the Salford hovers, which isolate the tonal part.
-2. Motor tones at the electrical frequency (pole pairs × rpm / 60).
-3. Stage 3, `da_gen_apply_adc.py`: microphone response, PDM modulator, and FPGA test vectors from generated scenes. That links the generator to the `verilog/` testbenches and to multichannel TDOA tests.
-4. Waypoint trajectories and multiple drones.
+1. ~~Temporal fluctuation~~ (v1.2: `load_mod`). Still open: scintillation over long paths; check against longer-range recordings (DDL, Western Sydney).
+2. ~~Background infrasound~~ (v1.3: `--infra-db`, matched background in the realism test).
+3. ~~Tone width and the 470–580 Hz band~~ (v1.3: fpv `ct`, m300 `turb_fwd`).
+4. **High-frequency fluctuation and tilt:** intermittent broadband above 2 kHz (blade self-noise with a load-dependent level), and stronger low-order harmonics in forward flight.
+5. **In-plane periodic loading and motor tones:** keep the tones at low elevation. Fit them on the off-axis hover microphones (M1, M9).
+6. **Repeat the scoreboard:** realism AUC, Pd vs SNR on generated drones, and octave levels. Only then use generated audio in training, with a held-out real test set.
+7. **Stage 3, `da_gen_apply_adc.py`:** microphone response, PDM output and FPGA test vectors.

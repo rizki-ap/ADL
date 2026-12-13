@@ -22,6 +22,9 @@ Physics, in order of the signal path:
                      convective amplification, spreading and delay included)
   4. propagation     ground reflection (image source) and ISO 9613-1 air absorption
 """
+import json
+import os
+
 import numpy as np
 from dataclasses import dataclass, field, replace
 from scipy.signal import butter, resample_poly, sosfilt
@@ -94,6 +97,19 @@ class DroneSpec:
     cda: float = 0.02           # m^2, body drag area (sets the forward-flight tilt)
     rotor_height: float = 0.03  # m, rotor plane above the arm (arm-passage interaction)
     arm_width: float = 0.025    # m
+    # periodic loading (inflow distortion fixed to the airframe: arms, body, other
+    # rotors); the blade load varies with azimuth as 1 - sum_k harm_amp k^-harm_slope cos(k dpsi),
+    # dpsi = blade azimuth relative to its arm. Fitted to Salford hovers (ana_gen_fit_hover.py).
+    # Defaults = mean of the three fitted drones, for drones without a hover fit
+    # (e.g. python/drone_catalog entries); the fitted presets override them.
+    harm_amp: float = 0.075
+    harm_slope: float = 1.3
+    rpm_spread: float = 0.04    # static rpm difference between rotors (rms fraction)
+    rpm_jitter: float = None    # dynamic rpm fluctuation (rms fraction); None = Options.rpm_jitter
+    turbulence: float = 0.012   # rms random blade-load fluctuation, 20-600 Hz (broadband noise)
+    turb_fwd: float = 1.0       # turbulence in forward flight at 15 m/s relative to hover (wake and body-wake
+                                # ingestion); linear in speed up to 15 m/s, constant above
+    load_mod: float = 0.4       # slow modulation of the unsteady loading (rms, per rotor), see Options.load_mod
     note: str = ""
 
     def hub_offsets(self):
@@ -115,16 +131,29 @@ class DroneSpec:
 # Mass, rotor count and propeller diameter from Ramos-Romero et al. (Salford
 # DroneNoise, Table 2) where available; arm length, chord and drag area are estimates.
 PRESETS = {
+    # Fitted (ana_gen_fit_hover.py, Salford hovers at 10 m): ct, harm_amp, harm_slope,
+    # rpm_spread, turbulence; load_mod from ana_gen_fluct.py --fit (same hovers); m300 turb_fwd
+    # from its 15 m/s flyover tonality (M5, ev2). mavic and fpv
+    # have no hover recording: their values are
+    # borrowed (mavic from mini, fpv from the mean of the fitted drones) - not fitted.
     "mini": DroneSpec("mini", mass=0.249, n_rotors=4, arm=0.10, radius=0.075, blades=2, chord=0.012, cda=0.008,
-                      note="DJI Mini 3 Pro class: 249 g, 6 in propellers"),
+                      ct=0.0111, harm_amp=0.121, harm_slope=1.51, rpm_spread=0.034, turbulence=0.022, load_mod=0.6,
+                      note="DJI Mini 3 Pro class: 249 g, 6 in propellers (fitted to Salford 3p hovers)"),
     "mavic": DroneSpec("mavic", mass=0.90, n_rotors=4, arm=0.17, radius=0.12, blades=2, chord=0.018, cda=0.015,
-                       note="DJI Mavic class: 0.9 kg, 9.4 in propellers"),
+                       harm_amp=0.121, harm_slope=1.51, rpm_spread=0.034, turbulence=0.022, load_mod=0.6,
+                       note="DJI Mavic class: 0.9 kg, 9.4 in propellers (loading borrowed from mini, not fitted)"),
     "fpv": DroneSpec("fpv", mass=0.795, n_rotors=4, arm=0.11, radius=0.065, blades=3, chord=0.014, cda=0.010,
-                     ct=0.014, note="DJI FPV / 5 in racing class: 0.8 kg, 3-blade 5 in propellers"),
+                     ct=0.0258, harm_amp=0.075, harm_slope=1.3, rpm_spread=0.04, turbulence=0.012, load_mod=0.4,
+                     note="DJI FPV / 5 in racing class: 0.8 kg, 3-blade 5 in propellers (ct from the Salford Fp 15 m/s "
+                          "flyover tones, BPF ~525 Hz overhead; loading not fitted: mean of others)"),
     "h520e": DroneSpec("h520e", mass=1.633, n_rotors=6, arm=0.26, radius=0.12, blades=2, chord=0.02, cda=0.03,
-                        note="Yuneec H520E class: 1.63 kg (1.98 kg with payload), hexacopter, 0.24 m propellers"),
+                       ct=0.0180, harm_amp=0.067, harm_slope=1.19, rpm_spread=0.027, turbulence=0.0098, load_mod=0.2,
+                       note="Yuneec H520E class: 1.63 kg (1.98 kg with payload), hexacopter, 0.24 m propellers "
+                            "(fitted to Salford Yn hover)"),
     "m300": DroneSpec("m300", mass=6.3, n_rotors=4, arm=0.45, radius=0.265, blades=2, chord=0.04, cda=0.10,
-                      rotor_height=0.05, arm_width=0.04, note="DJI Matrice 300 RTK class: 6.3 kg, 21 in propellers"),
+                      rotor_height=0.05, arm_width=0.04, ct=0.0108, harm_amp=0.039, harm_slope=1.19,
+                      rpm_spread=0.063, turbulence=0.0051, load_mod=0.4, turb_fwd=4.0,
+                      note="DJI Matrice 300 RTK class: 6.3 kg, 21 in propellers (fitted to Salford M3 hover)"),
 }
 
 
@@ -302,15 +331,53 @@ def flyover(height, speed, duration, offset=0.0, heading_deg=0.0):
     return Path(start, u * speed, h)
 
 
+class _Wandered:
+    """A Path plus a slow random displacement W(t) (sampled at times tw); same interface."""
+    def __init__(self, base, tw, W):
+        self.base, self.tw, self.W = base, tw, W
+        self.velocity, self.yaw = base.velocity, base.yaw
+
+    def pos(self, t):
+        t = np.atleast_1d(t)
+        d = np.stack([np.interp(t, self.tw, self.W[:, j]) for j in range(3)], 1)
+        return self.base.pos(t) + d
+
+    @property
+    def speed(self):
+        return self.base.speed
+
+    def heading(self):
+        return self.base.heading()
+
+
 def hover(x, y, height, yaw_deg=0.0):
     return Path(np.array([x, y, height], float), np.zeros(3), np.deg2rad(yaw_deg))
 
 
 # ---------------------------------------------------------------- microphones
-def mic_array(kind="single", height=1.2):
-    """'single': one mic at the origin; 'salford': 9 mics across the track at
+DEVICE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "device", "mics")
+DEFAULT_MICS = "uma8"            # the sensor ADL targets: miniDSP UMA-8 (device/mics/uma8.json)
+
+
+def device_mics(name=DEFAULT_MICS):
+    """The device file device/mics/<name>.json (shared hardware description; the detector
+    reads the same file). Returns the parsed dict."""
+    with open(name if name.endswith(".json") else os.path.join(DEVICE_DIR, name + ".json")) as f:
+        return json.load(f)
+
+
+def mic_array(kind=DEFAULT_MICS, height=1.2, heading_deg=0.0):
+    """'uma8' (default) or any device/mics/<name>.json: that array lying flat, its centre
+    at (0, 0, height), its x axis turned heading_deg from the scene x axis (the flight
+    direction of flyover()); rows in the device's microphone order.
+    'single': one mic at the origin; 'salford': 9 mics across the track at
     0, +-2.67, +-5.77, +-9.99, +-17.32 m (10 m x tan 0/15/30/45/60 deg), like the
     Salford DroneNoise layout; 'lineN:d': N mics spaced d m along y."""
+    if kind not in ("single", "salford") and not kind.startswith("line"):
+        P = np.array([m["xyz_m"] for m in device_mics(kind)["mics"]], float)
+        h = np.deg2rad(heading_deg)
+        Rz = np.array([[np.cos(h), -np.sin(h), 0], [np.sin(h), np.cos(h), 0], [0, 0, 1.0]])
+        return P @ Rz.T + np.array([0.0, 0.0, height])
     if kind == "single":
         y = np.array([0.0])
     elif kind == "salford":
@@ -332,13 +399,29 @@ class Options:
     thickness: bool = True      # thickness (monopole) noise
     # unsteady loading amplitudes: not predicted by the steady theory; defaults
     # fitted to Salford flyovers by ana_gen_vs_salford.py (see its report)
-    arm_depth: float = 0.05     # loading dip when a blade passes over its arm (0 = off)
-    turbulence: float = 0.03    # rms loading fluctuation per blade, low band (0 = off)
+    arm_depth: float = 0.0      # Gaussian loading dip at the arm (v1.0 model; superseded by harm_amp)
+    harm_amp: float = None      # periodic loading amplitude; None = the drone preset's fitted value
+    harm_slope: float = None    # its decay with harmonic order k; None = preset
+    harm_kmax: int = 80         # highest loading harmonic (k * shaft frequency)
+    rpm_spread: float = None    # static rpm spread between rotors; None = preset
+    turbulence: float = None    # rms random loading per blade, low band; None = the preset's fitted value
     turb_band: tuple = (20.0, 600.0)   # Hz, band of the turbulence loading
+    turb_fwd: float = None      # forward-flight turbulence factor at 15 m/s; None = the preset's value
     selfnoise: float = 0.0      # rms loading fluctuation per blade, high band (trailing-edge / vortex shedding proxy)
     self_band: tuple = (600.0, 6000.0)
     rpm_jitter: float = 0.01    # rms relative rpm fluctuation per rotor (0 = off)
     rpm_band: float = 2.0       # Hz, bandwidth of the rpm fluctuation
+    rpm_common: float = 0.0     # share (0-1) of the rpm fluctuation common to all rotors (thrust control)
+    # time fluctuation (v1.2): the flight controller and the air keep the drone moving
+    attitude_jitter: float = 0.0   # deg rms, roll and pitch wobble of the body (rotor axes tilt with it)
+    attitude_band: float = 1.0     # Hz, bandwidth of the wobble
+    wander: float = 0.0            # m rms, slow position wander around the path (position hold, gusts), x, y, z
+    wander_band: float = 0.3       # Hz
+    load_mod: float = None         # None = the preset's fitted value. rms relative modulation of each rotor's UNSTEADY loading (periodic + turbulent):
+                                   # the inflow distortion and the turbulence a rotor ingests change with gusts and
+                                   # with the controller's corrections; slow (load_mod_band), per rotor
+    load_mod_common: float = 0.0   # share (0-1) of that modulation common to all rotors
+    load_mod_band: float = 0.4     # Hz (fitted: the real level drift is mostly below 1 Hz)
     trim: float = None          # rear-minus-front rpm split / 2; None = 0.02 * min(speed/10, 1.5)
     ground: float = 0.8         # ground reflection coefficient (None = free field)
     absorption: bool = True     # ISO 9613-1 air absorption
@@ -355,6 +438,25 @@ def _lowpass_noise(rng, n, fs, f_lo, f_hi, rms):
         sos = butter(2, f_hi, "lowpass", fs=fs, output="sos")
     x = sosfilt(sos, w)[fs:]
     return x * rms / (x.std() + 1e-12)
+
+
+def _slow_noise(rng, n, fs, band, rms, span=60.0):
+    """Low-pass Gaussian process with the given rms over a long run (>= span s), so a short
+    simulation sees a random piece of it (offset included) rather than a re-normalised one."""
+    if rms == 0:
+        return np.zeros(n)
+    m = max(n, int(span * fs))
+    x = _lowpass_noise(rng, m, fs, 0, band, 1.0)
+    x = (x - x.mean()) / (x.std() + 1e-12) * rms
+    s0 = rng.integers(0, m - n + 1)
+    return x[s0:s0 + n]
+
+
+def _slow_interp(rng, n, fs, band, rms, dec=64):
+    """_slow_noise made at fs / dec and interpolated to n samples at fs (band << fs / dec)."""
+    nd = n // dec + 2
+    y = _slow_noise(rng, nd, fs // dec, band, rms)
+    return np.interp(np.arange(n) / dec, np.arange(nd), y)
 
 
 def _rot_z(a):
@@ -396,10 +498,29 @@ def simulate(spec, path, mics, duration, air=None, opt=None, t_start=0.0, progre
     # body attitude: heading, forward-flight tilt (nose down)
     R = _rot_z(path.heading()) @ _rot_y(loads.tilt)
     axis = R @ np.array([0.0, 0.0, 1.0])
-    P = path.pos(tau)
     V = np.tile(path.velocity, (n, 1))
     v_ip = V - np.outer(V @ axis, axis)
     V_ip2 = float((v_ip[0] ** 2).sum())
+    # slow position wander and attitude wobble (v1.2); the wander is part of the ground truth
+    if opt.wander:
+        dec = 64                                               # make the slow processes at fsr / 64
+        nw = n // dec + 2
+        W = np.stack([_slow_noise(rng, nw, fsr // dec, opt.wander_band, opt.wander) for _ in range(3)], 1)
+        tw = tau[0] + np.arange(nw) * dec * dt
+        path = _Wandered(path, tw, W)
+    P = path.pos(tau)
+    Rt = None
+    if opt.attitude_jitter:
+        a_rms = np.deg2rad(opt.attitude_jitter)
+        roll = _slow_interp(rng, n, fsr, opt.attitude_band, a_rms)
+        pitch = _slow_interp(rng, n, fsr, opt.attitude_band, a_rms)
+        cr, sr, cq, sq = np.cos(roll), np.sin(roll), np.cos(pitch), np.sin(pitch)
+        # body wobble W = Rx(roll) Ry(pitch), per sample; Rt = R W
+        Wb = np.zeros((n, 3, 3))
+        Wb[:, 0, 0], Wb[:, 0, 2] = cq, sq
+        Wb[:, 1, 0], Wb[:, 1, 1], Wb[:, 1, 2] = sr * sq, cr, -sr * cq
+        Wb[:, 2, 0], Wb[:, 2, 1], Wb[:, 2, 2] = -cr * sq, sr, cr * cq
+        Rt = np.einsum("ij,njk->nik", R, Wb)
 
     trim = opt.trim if opt.trim is not None else 0.02 * min(path.speed / 10.0, 1.5)
     t_grid = np.arange(t_start, t_start + duration, dt)
@@ -408,34 +529,68 @@ def simulate(spec, path, mics, duration, air=None, opt=None, t_start=0.0, progre
     truth = {"bpf_hz": [], "rpm": [], "thrust_n": loads.thrust, "torque_nm": loads.torque,
              "tilt_deg": float(np.degrees(loads.tilt)), "tip_mach": loads.omega * spec.radius / c}
 
+    # periodic loading distortion vs azimuth relative to the arm (lookup table)
+    A = spec.harm_amp if opt.harm_amp is None else opt.harm_amp
+    nsl = spec.harm_slope if opt.harm_slope is None else opt.harm_slope
+    lut_x, lut_y = None, None
+    if A:
+        lut_x = np.linspace(-np.pi, np.pi, 8192, endpoint=False)
+        kk = np.arange(1, opt.harm_kmax + 1)
+        lut_y = -(A * kk[:, None] ** -nsl * np.cos(kk[:, None] * lut_x[None, :])).sum(0)
+    truth["harm_amp"], truth["harm_slope"] = A, nsl
+    lmod = spec.load_mod if opt.load_mod is None else opt.load_mod
+    truth.update({k_: getattr(opt, k_) for k_ in ("rpm_jitter", "rpm_common", "attitude_jitter", "wander", "load_mod_common")})
+    truth["load_mod"] = lmod
+    turb_rms = spec.turbulence if opt.turbulence is None else opt.turbulence
+    tf = spec.turb_fwd if opt.turb_fwd is None else opt.turb_fwd
+    turb_rms *= 1.0 + (tf - 1.0) * min(path.speed / 15.0, 1.0)
+    truth["turb_fwd"] = tf
+    truth["turbulence"] = turb_rms
+
+    jit = opt.rpm_jitter if spec.rpm_jitter is None else spec.rpm_jitter
+    e_common = _lowpass_noise(rng, n, fsr, 0, opt.rpm_band, jit) if opt.rpm_common else 0.0
+    m_common = _slow_interp(rng, n, fsr, opt.load_mod_band, 1.0) if lmod and opt.load_mod_common else 0.0
+    ax_t = Rt[:, :, 2] if Rt is not None else axis[None, :]
     for k in range(spec.n_rotors):
         hub_body = hubs[k]
         front = (R @ hub_body) @ (R @ np.array([1.0, 0, 0]))
         tk = -trim if front > 0 else trim
-        e = _lowpass_noise(rng, n, fsr, 0, opt.rpm_band, opt.rpm_jitter)
-        omega = loads.omega * (1.0 + tk + e)
+        spread = spec.rpm_spread if opt.rpm_spread is None else opt.rpm_spread
+        e = _lowpass_noise(rng, n, fsr, 0, opt.rpm_band, jit)
+        if opt.rpm_common:
+            e = np.sqrt(1 - opt.rpm_common) * e + np.sqrt(opt.rpm_common) * e_common
+        env = 1.0
+        if lmod:
+            g = _slow_interp(rng, n, fsr, opt.load_mod_band, 1.0)
+            g = np.sqrt(1 - opt.load_mod_common) * g + np.sqrt(opt.load_mod_common) * m_common
+            env = np.clip(1.0 + lmod * g, 0.0, None)
+        omega = loads.omega * (1.0 + tk + spread * rng.standard_normal() + e)
         truth["rpm"].append(float(omega.mean() * 60 / (2 * np.pi)))
         truth["bpf_hz"].append(float(omega.mean() * spec.blades / (2 * np.pi)))
         psi0 = rng.uniform(0, 2 * np.pi)
         psi_k = psi0 + spins[k] * np.cumsum(omega) * dt
-        hub = P + (R @ hub_body)[None, :]
+        hub = P + (Rt @ hub_body if Rt is not None else (R @ hub_body)[None, :])
         arm_dir = np.arctan2(-hub_body[1], -hub_body[0])          # from the hub toward the body centre
         for b in range(spec.blades):
             psi = psi_k + 2 * np.pi * b / spec.blades
-            turb = _lowpass_noise(rng, n, fsr, opt.turb_band[0], opt.turb_band[1], opt.turbulence)
-            turb = turb + _lowpass_noise(rng, n, fsr, opt.self_band[0], opt.self_band[1], opt.selfnoise)
+            turb = _lowpass_noise(rng, n, fsr, opt.turb_band[0], opt.turb_band[1], turb_rms)
+            turb = (turb + _lowpass_noise(rng, n, fsr, opt.self_band[0], opt.self_band[1], opt.selfnoise)) * env
             cp, sp_ = np.cos(psi), np.sin(psi)
-            radial = cp[:, None] * R[:, 0][None, :] + sp_[:, None] * R[:, 1][None, :]
-            tang = spins[k] * (-sp_[:, None] * R[:, 0][None, :] + cp[:, None] * R[:, 1][None, :])
+            e1, e2 = (Rt[:, :, 0], Rt[:, :, 1]) if Rt is not None else (R[:, 0][None, :], R[:, 1][None, :])
+            radial = cp[:, None] * e1 + sp_[:, None] * e2
+            tang = spins[k] * (-sp_[:, None] * e1 + cp[:, None] * e2)
             dpsi = np.angle(np.exp(1j * (psi - arm_dir)))
+            dist = np.interp(dpsi, lut_x, lut_y, period=2 * np.pi) if lut_y is not None else 0.0
             for i, r_i in enumerate(loads.stations):
                 pos = hub + r_i * radial
                 vel = np.gradient(pos, dt, axis=0)
-                vip = vel - np.outer(vel @ axis, axis)
+                vip = vel - ((vel * ax_t).sum(1)[:, None] * ax_t if Rt is not None else np.outer(vel @ axis, axis))
                 q = (vip ** 2).sum(1) / ((loads.omega * r_i) ** 2 + V_ip2)
                 sigma = spec.arm_width / (2 * r_i)
-                scale = q * (1.0 - opt.arm_depth * np.exp(-0.5 * (dpsi / sigma) ** 2)) * (1.0 + turb)
-                force = (-loads.dT[i] * scale)[:, None] * axis[None, :] + (loads.dD[i] * scale)[:, None] * tang
+                # steady + periodic loading scale with dynamic pressure q ~ U^2; a gust w' changes the
+                # angle of attack by w'/U, so the turbulent load scales with U * w' ~ sqrt(q)
+                scale = q * (1.0 - opt.arm_depth * np.exp(-0.5 * (dpsi / sigma) ** 2) + dist * env) + np.sqrt(q) * turb
+                force = (-loads.dT[i] * scale)[:, None] * (ax_t if Rt is not None else axis[None, :]) + (loads.dD[i] * scale)[:, None] * tang
                 vol = loads.dV[i] if opt.thickness else 0.0
                 for m in range(n_m):
                     g = observe(tau, pos, vel, force, vol, mics[m], c, rho, t_grid)

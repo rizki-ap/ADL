@@ -33,6 +33,8 @@ python python\da_gen_clean_signal.py --drone m300 --path hover --height 30 --off
 
 ## Detector (`da_det_*`)
 
+**Target sensor:** the miniDSP UMA-8 (`device/mics/uma8.json`, see `device/mics/readme.md`). The detector uses its centre microphone; the locator uses all seven. Use `--array` to point at another device file.
+
 ```
 WAV ─► mono, DC removed, 16 kHz, DC blocker ~5 Hz (same as the FPGA)
     ─► STFT 2048 / hop 512 (same size as GSL fft_2048)
@@ -48,7 +50,8 @@ WAV ─► mono, DC removed, 16 kHz, DC blocker ~5 Hz (same as the FPGA)
 
 | File | Role |
 |---|---|
-| `da_det_audio.py` | WAV reader for any PCM or float format; `load()` mixes to mono, removes DC and resamples to 16 kHz |
+| `da_det_audio.py` | WAV reader for any PCM or float format; `load()` takes the array's detector mic (UMA-8 centre) for files in the array layout, else mixes to mono; removes DC and resamples to 16 kHz |
+| `da_det_array.py` | **The target microphone array** (default UMA-8, from `device/mics/uma8.json`): geometry, channel map, sensitivity (dBFS → Pa), TDOA limits; GCC-PHAT and SRP-PHAT direction of arrival (locator baseline). `python python\da_det_array.py rec.wav --doa` |
 | `da_det_features.py` | `FeatureConfig` and `FeatureExtractor` (frame features and window summary) |
 | `da_det_data.py` | Labelled windows from the DADS dev set, Salford and ESC-50, with a feature cache |
 | `da_det_metrics.py` | AUC, and Pd at a given false-alarm rate |
@@ -100,7 +103,11 @@ python python\da_det_detect.py dataset\DADS\dev\*.wav --quiet --max 400
 |---|---|
 | `test_gen_physics.py` | The generator against closed-form results: Gutin rotor noise, rotating-monopole thickness noise, Doppler, spreading, and the ISO 9613 absorption table. |
 | `test_separation.py` | Checks the generator/detector rule. |
-| `ana_gen_vs_salford.py` | Generated vs real Salford flyovers (octave bands, spectrograms). `--fit` refits the three unsteady-loading amplitudes. |
+| `test_array.py` | The UMA-8 device file, channel map, GCC-PHAT / SRP-PHAT on far sources, and direction finding on generated drones (hover and flyover). |
+| `ana_gen_fit_hover.py` | Fits each drone's periodic loading, rpm spread, turbulence and C_T to the Salford hovers. |
+| `ana_gen_fluct.py` | Time fluctuation, real vs generated hovers (level drift, band and tone fluctuation, rpm jitter); `--fit` sets each drone's `load_mod`. |
+| `ana_gen_vs_salford.py` | Generated vs real Salford flyovers (octave bands, spectrograms): the independent check. |
+| `ana_gen_realism.py` | Can a classifier tell generated from real drone windows? Reports AUC and the giveaway features. |
 | `ana_det_on_synth.py` | Generates flyovers at several distances, runs the detector on the WAV only, then scores it with the JSON. |
 | `util_esc50_overlap.py` | Finds DADS no-drone clips that are copies of ESC-50 clips. |
-| `plot_wav.py` | Plots any WAV, including float pascals (`--pa`). |
+| `util_plot_wav.py` | Plots any WAV, including float pascals (`--pa`). |

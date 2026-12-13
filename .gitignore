@@ -35,3 +35,7 @@ dataset/esc50/ESC-50/
 
 # generated drone audio (python/da_gen_*.py output)
 dataset/synth/
+
+# Western Sydney UAV localization (CC BY-SA 4.0, ~27 GB): keep only the readme
+dataset/wsu/*
+!dataset/wsu/readme.md

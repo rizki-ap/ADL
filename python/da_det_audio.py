@@ -59,15 +59,31 @@ def read_wav(path):
     return x.reshape(-1, ch), sr, tag == _FLOAT
 
 
-def load(path, channel=None, fs=FS):
+def load(path, channel=None, fs=FS, array="uma8"):
     """Read a WAV file as mono float at `fs` Hz with the DC offset removed.
 
-    channel: None = mix all channels, otherwise 1-based channel number.
+    channel: 1-based channel number, or None:
+      * a file with the channel layout of `array` (device/mics/<array>.json; default
+        the UMA-8: 8 raw channels, or its 7 microphone channels) -> the array's detector
+        microphone (the UMA-8 centre mic);
+      * any other multichannel file -> the mix of all channels.
     Returns (signal, fs). Absolute level is kept (dBFS or file units); the
     detector features are level-independent, so this does not matter for them.
     """
     xs, sr, _ = read_wav(path)
-    x = xs.mean(axis=1) if channel is None else xs[:, channel - 1]
+    if channel is not None:
+        x = xs[:, channel - 1]
+    elif xs.shape[1] == 1:
+        x = xs[:, 0]
+    else:
+        x = None
+        if array:
+            from da_det_array import load_array
+            arr = load_array(array)
+            if xs.shape[1] in (arr.channels_in_file, arr.n_mics):
+                x = arr.detector_signal(xs)
+        if x is None:
+            x = xs.mean(axis=1)
     x = x - x.mean()
     if sr != fs:
         g = np.gcd(int(sr), int(fs))

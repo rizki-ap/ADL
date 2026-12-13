@@ -1,0 +1,113 @@
+{
+ "version": "fitted",
+ "within_db": 6.0,
+ "auc": 0.9884270101483217,
+ "n_real": 540,
+ "n_gen": 427,
+ "files": [
+  "Ed_3p_10_F15_N_W_dw_ev1_M1.wav",
+  "Ed_3p_10_F15_N_W_dw_ev1_M5.wav",
+  "Ed_3p_10_F15_N_W_dw_ev1_M9.wav",
+  "Ed_3p_10_F15_N_W_dw_ev2_M1.wav",
+  "Ed_3p_10_F15_N_W_dw_ev2_M5.wav",
+  "Ed_3p_10_F15_N_W_dw_ev2_M9.wav",
+  "Ed_3p_10_F15_N_W_dw_ev3_M1.wav",
+  "Ed_3p_10_F15_N_W_dw_ev3_M5.wav",
+  "Ed_3p_10_F15_N_W_dw_ev3_M9.wav",
+  "Ed_Fp_10_F15_N_W_dw_ev1_M1.wav",
+  "Ed_Fp_10_F15_N_W_dw_ev1_M5.wav",
+  "Ed_Fp_10_F15_N_W_dw_ev1_M9.wav",
+  "Ed_Fp_10_F15_N_W_dw_ev2_M1.wav",
+  "Ed_Fp_10_F15_N_W_dw_ev2_M5.wav",
+  "Ed_Fp_10_F15_N_W_dw_ev2_M9.wav",
+  "Ed_Fp_10_F15_N_W_dw_ev3_M1.wav",
+  "Ed_Fp_10_F15_N_W_dw_ev3_M5.wav",
+  "Ed_Fp_10_F15_N_W_dw_ev3_M9.wav",
+  "Ed_M3_10_F15_N_E_dw_ev1_M1.wav",
+  "Ed_M3_10_F15_N_E_dw_ev1_M5.wav",
+  "Ed_M3_10_F15_N_E_dw_ev1_M9.wav",
+  "Ed_M3_10_F15_N_E_dw_ev2_M1.wav",
+  "Ed_M3_10_F15_N_E_dw_ev2_M5.wav",
+  "Ed_M3_10_F15_N_E_dw_ev2_M9.wav",
+  "Ed_M3_10_F15_N_E_dw_ev3_M1.wav",
+  "Ed_M3_10_F15_N_E_dw_ev3_M5.wav",
+  "Ed_M3_10_F15_N_E_dw_ev3_M9.wav",
+  "Ed_M3_10_F15_N_E_dw_ev4_M1.wav",
+  "Ed_M3_10_F15_N_E_dw_ev4_M5.wav",
+  "Ed_M3_10_F15_N_E_dw_ev4_M9.wav",
+  "Ed_M3_10_F15_N_E_dw_ev5_M1.wav",
+  "Ed_M3_10_F15_N_E_dw_ev5_M5.wav",
+  "Ed_M3_10_F15_N_E_dw_ev5_M9.wav",
+  "Ed_Yn_10_F15_Y_W_dw_ev1_M1.wav",
+  "Ed_Yn_10_F15_Y_W_dw_ev1_M5.wav",
+  "Ed_Yn_10_F15_Y_W_dw_ev1_M9.wav",
+  "Ed_Yn_10_F15_Y_W_dw_ev2_M1.wav",
+  "Ed_Yn_10_F15_Y_W_dw_ev2_M5.wav",
+  "Ed_Yn_10_F15_Y_W_dw_ev2_M9.wav",
+  "Ed_Yn_10_F15_Y_W_dw_ev3_M1.wav",
+  "Ed_Yn_10_F15_Y_W_dw_ev3_M5.wav",
+  "Ed_Yn_10_F15_Y_W_dw_ev3_M9.wav"
+ ],
+ "top_features": [
+  {
+   "name": "mel35_std",
+   "importance": 0.039475223628046396,
+   "real_mean": 0.39774611592292786,
+   "gen_mean": 0.30208829045295715
+  },
+  {
+   "name": "mel38_std",
+   "importance": 0.02985857955962678,
+   "real_mean": 0.4001542329788208,
+   "gen_mean": 0.2947509288787842
+  },
+  {
+   "name": "mfcc03_mean",
+   "importance": 0.029387938278782416,
+   "real_mean": 12.252636909484863,
+   "gen_mean": 5.872638702392578
+  },
+  {
+   "name": "mfcc02_std",
+   "importance": 0.02801203353607106,
+   "real_mean": 3.8640778064727783,
+   "gen_mean": 2.563450574874878
+  },
+  {
+   "name": "mel06_mean",
+   "importance": 0.02710264237427899,
+   "real_mean": 1.210062861442566,
+   "gen_mean": 0.3177464008331299
+  },
+  {
+   "name": "mel35_mean",
+   "importance": 0.02508751484717663,
+   "real_mean": -1.6214255094528198,
+   "gen_mean": -1.0486440658569336
+  },
+  {
+   "name": "mel39_std",
+   "importance": 0.024787268490883713,
+   "real_mean": 0.4006010890007019,
+   "gen_mean": 0.2894109785556793
+  },
+  {
+   "name": "mel00_mean",
+   "importance": 0.022799057910631432,
+   "real_mean": 4.385702133178711,
+   "gen_mean": 2.8520591259002686
+  },
+  {
+   "name": "mel36_std",
+   "importance": 0.020630960438551012,
+   "real_mean": 0.38917678594589233,
+   "gen_mean": 0.2938756048679352
+  },
+  {
+   "name": "centroid_mean",
+   "importance": 0.020401179478469707,
+   "real_mean": 358.7048034667969,
+   "gen_mean": 461.60986328125
+  }
+ ]
+}

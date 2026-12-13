@@ -1,6 +1,8 @@
 # ADL
 Accoustic Drone Locator
 
+**Target sensor:** miniDSP UMA-8 microphone array (7 MEMS mics, 8-channel raw mode). The detector, the locator baseline and the generator all read its description from [`device/mics/uma8.json`](device/mics/uma8.json); see [`device/mics/readme.md`](device/mics/readme.md).
+
 Yes, there are several public datasets. The first few fit drone detection from the ground; the last two are mostly recordings made from microphones on the drone itself (its own "ego-noise").
 
 **For detection and classification**
