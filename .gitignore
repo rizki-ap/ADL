@@ -39,3 +39,7 @@ dataset/synth/
 # Western Sydney UAV localization (CC BY-SA 4.0, ~27 GB): keep only the readme
 dataset/wsu/*
 !dataset/wsu/readme.md
+
+# UaVirBASE (CC BY 4.0, ~17 GB of 96 kHz 8-channel audio): keep the labels and readme, not the audio
+dataset/uavirbase/*.wav
+dataset/uavirbase/2024*/

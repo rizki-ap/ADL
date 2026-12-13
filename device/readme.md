@@ -2,6 +2,8 @@
 
 **Target sensor for ADL: miniDSP UMA-8** (7 MEMS mics, 90 mm board, 8-channel raw USB mode). Geometry, channel map and capsule data: [`mics/uma8.json`](mics/uma8.json); notes, verification steps and what the geometry allows: [`mics/readme.md`](mics/readme.md).
 
+**Long-range design (300 m goal): microphone and array geometry options, recommended 16-mic two-tier array:** [`array_design.md`](array_design.md).
+
 ## Market and research survey
 
 The field has grown a lot, driven mainly by the war in Ukraine. Here are the main products and hardware approaches, grouped by type.

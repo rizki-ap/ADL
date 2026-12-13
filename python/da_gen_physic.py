@@ -107,6 +107,9 @@ class DroneSpec:
     rpm_spread: float = 0.04    # static rpm difference between rotors (rms fraction)
     rpm_jitter: float = None    # dynamic rpm fluctuation (rms fraction); None = Options.rpm_jitter
     turbulence: float = 0.012   # rms random blade-load fluctuation, 20-600 Hz (broadband noise)
+    harm_hf_roll: float = 1.0   # high-order harmonics (above 8 blade harmonics): extra roll-off dB/octave, (v1.4)
+    harm_hf_jitter: float = 0.25  # their azimuth wander, rad rms (tones -> broadband), (v1.4)
+    harm_hf_mod: float = 0.27   # their level bursts, neper rms, (v1.4)
     turb_fwd: float = 1.0       # turbulence in forward flight at 15 m/s relative to hover (wake and body-wake
                                 # ingestion); linear in speed up to 15 m/s, constant above
     load_mod: float = 0.4       # slow modulation of the unsteady loading (rms, per rotor), see Options.load_mod
@@ -133,26 +136,31 @@ class DroneSpec:
 PRESETS = {
     # Fitted (ana_gen_fit_hover.py, Salford hovers at 10 m): ct, harm_amp, harm_slope,
     # rpm_spread, turbulence; load_mod from ana_gen_fluct.py --fit (same hovers); m300 turb_fwd
-    # from its 15 m/s flyover tonality (M5, ev2). mavic and fpv
+    # from its 15 m/s flyover tonality (M5, ev2); harm_hf_* from ana_gen_fit_hf.py (hovers). mavic and fpv
     # have no hover recording: their values are
     # borrowed (mavic from mini, fpv from the mean of the fitted drones) - not fitted.
     "mini": DroneSpec("mini", mass=0.249, n_rotors=4, arm=0.10, radius=0.075, blades=2, chord=0.012, cda=0.008,
                       ct=0.0111, harm_amp=0.121, harm_slope=1.51, rpm_spread=0.034, turbulence=0.022, load_mod=0.6,
+                      harm_hf_roll=-6.0, harm_hf_jitter=0.05, harm_hf_mod=0.4,
                       note="DJI Mini 3 Pro class: 249 g, 6 in propellers (fitted to Salford 3p hovers)"),
     "mavic": DroneSpec("mavic", mass=0.90, n_rotors=4, arm=0.17, radius=0.12, blades=2, chord=0.018, cda=0.015,
                        harm_amp=0.121, harm_slope=1.51, rpm_spread=0.034, turbulence=0.022, load_mod=0.6,
+                      harm_hf_roll=-6.0, harm_hf_jitter=0.05, harm_hf_mod=0.4,
                        note="DJI Mavic class: 0.9 kg, 9.4 in propellers (loading borrowed from mini, not fitted)"),
     "fpv": DroneSpec("fpv", mass=0.795, n_rotors=4, arm=0.11, radius=0.065, blades=3, chord=0.014, cda=0.010,
                      ct=0.0258, harm_amp=0.075, harm_slope=1.3, rpm_spread=0.04, turbulence=0.012, load_mod=0.4,
+                      harm_hf_roll=1.0, harm_hf_jitter=0.25, harm_hf_mod=0.27,
                      note="DJI FPV / 5 in racing class: 0.8 kg, 3-blade 5 in propellers (ct from the Salford Fp 15 m/s "
                           "flyover tones, BPF ~525 Hz overhead; loading not fitted: mean of others)"),
     "h520e": DroneSpec("h520e", mass=1.633, n_rotors=6, arm=0.26, radius=0.12, blades=2, chord=0.02, cda=0.03,
                        ct=0.0180, harm_amp=0.067, harm_slope=1.19, rpm_spread=0.027, turbulence=0.0098, load_mod=0.2,
+                      harm_hf_roll=6.0, harm_hf_jitter=0.35, harm_hf_mod=0.4,
                        note="Yuneec H520E class: 1.63 kg (1.98 kg with payload), hexacopter, 0.24 m propellers "
                             "(fitted to Salford Yn hover)"),
     "m300": DroneSpec("m300", mass=6.3, n_rotors=4, arm=0.45, radius=0.265, blades=2, chord=0.04, cda=0.10,
                       rotor_height=0.05, arm_width=0.04, ct=0.0108, harm_amp=0.039, harm_slope=1.19,
                       rpm_spread=0.063, turbulence=0.0051, load_mod=0.4, turb_fwd=4.0,
+                      harm_hf_roll=3.0, harm_hf_jitter=0.35, harm_hf_mod=0.0,
                       note="DJI Matrice 300 RTK class: 6.3 kg, 21 in propellers (fitted to Salford M3 hover)"),
 }
 
@@ -409,6 +417,14 @@ class Options:
     turb_fwd: float = None      # forward-flight turbulence factor at 15 m/s; None = the preset's value
     selfnoise: float = 0.0      # rms loading fluctuation per blade, high band (trailing-edge / vortex shedding proxy)
     self_band: tuple = (600.0, 6000.0)
+    # high-order loading harmonics (v1.4), above the 8 blade harmonics the hover fit sees:
+    harm_hf_roll: float = None    # extra roll-off, dB per octave above the split (None = preset)
+    harm_hf_jitter: float = None  # rad rms azimuth wander of that part, per blade (turbulent wake wander):
+                                  # harmonic k keeps exp(-k^2 jitter^2 / 2) of its power as a tone, the rest
+                                  # spreads into broadband around it (None = preset)
+    harm_hf_jitter_band: float = 100.0   # Hz
+    harm_hf_mod: float = None     # neper rms, log-normal level bursts of that part, per blade (None = preset)
+    harm_hf_mod_band: float = 10.0       # Hz
     rpm_jitter: float = 0.01    # rms relative rpm fluctuation per rotor (0 = off)
     rpm_band: float = 2.0       # Hz, bandwidth of the rpm fluctuation
     rpm_common: float = 0.0     # share (0-1) of the rpm fluctuation common to all rotors (thrust control)
@@ -532,13 +548,23 @@ def simulate(spec, path, mics, duration, air=None, opt=None, t_start=0.0, progre
     # periodic loading distortion vs azimuth relative to the arm (lookup table)
     A = spec.harm_amp if opt.harm_amp is None else opt.harm_amp
     nsl = spec.harm_slope if opt.harm_slope is None else opt.harm_slope
-    lut_x, lut_y = None, None
+    lut_x, lut_y, lut_hi = None, None, None
     if A:
         lut_x = np.linspace(-np.pi, np.pi, 8192, endpoint=False)
         kk = np.arange(1, opt.harm_kmax + 1)
-        lut_y = -(A * kk[:, None] ** -nsl * np.cos(kk[:, None] * lut_x[None, :])).sum(0)
+        ak = A * kk.astype(float) ** -nsl
+        ksplit = 8 * spec.blades                      # the hover fit sees blade harmonics 1..8
+        hi = kk > ksplit
+        hroll_ = spec.harm_hf_roll if opt.harm_hf_roll is None else opt.harm_hf_roll
+        ak[hi] *= (kk[hi] / ksplit) ** (-hroll_ / 20.0 / np.log10(2.0))
+        lut_y = -(ak[~hi, None] * np.cos(kk[~hi, None] * lut_x[None, :])).sum(0)
+        lut_hi = -(ak[hi, None] * np.cos(kk[hi, None] * lut_x[None, :])).sum(0)
     truth["harm_amp"], truth["harm_slope"] = A, nsl
     lmod = spec.load_mod if opt.load_mod is None else opt.load_mod
+    hroll = spec.harm_hf_roll if opt.harm_hf_roll is None else opt.harm_hf_roll
+    hjit = spec.harm_hf_jitter if opt.harm_hf_jitter is None else opt.harm_hf_jitter
+    hmod = spec.harm_hf_mod if opt.harm_hf_mod is None else opt.harm_hf_mod
+    truth.update({"harm_hf_roll": hroll, "harm_hf_jitter": hjit, "harm_hf_mod": hmod})
     truth.update({k_: getattr(opt, k_) for k_ in ("rpm_jitter", "rpm_common", "attitude_jitter", "wander", "load_mod_common")})
     truth["load_mod"] = lmod
     turb_rms = spec.turbulence if opt.turbulence is None else opt.turbulence
@@ -581,6 +607,12 @@ def simulate(spec, path, mics, duration, air=None, opt=None, t_start=0.0, progre
             tang = spins[k] * (-sp_[:, None] * e1 + cp[:, None] * e2)
             dpsi = np.angle(np.exp(1j * (psi - arm_dir)))
             dist = np.interp(dpsi, lut_x, lut_y, period=2 * np.pi) if lut_y is not None else 0.0
+            if lut_hi is not None:
+                ph = dpsi + (_lowpass_noise(rng, n, fsr, 0, opt.harm_hf_jitter_band, hjit) if hjit else 0.0)
+                dh = np.interp(ph, lut_x, lut_hi, period=2 * np.pi)
+                if hmod:
+                    dh = dh * np.exp(_lowpass_noise(rng, n, fsr, 0, opt.harm_hf_mod_band, hmod) - hmod ** 2)
+                dist = dist + dh
             for i, r_i in enumerate(loads.stations):
                 pos = hub + r_i * radial
                 vel = np.gradient(pos, dt, axis=0)

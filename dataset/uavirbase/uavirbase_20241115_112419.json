@@ -1,0 +1,115 @@
+{
+    "audio_interface_name": "Behringer UMC1820",
+    "start_recording_time": "2024-11-15 11:24:19.164",
+    "end_recording_time": "2024-11-15 11:24:59.264",
+    "additional_info": "",
+    "weather_data": {
+        "timestamp": "2024-11-15T12:22:03.983000+00:00",
+        "measurements": {
+            "air temperature": "5.9 C",
+            "air humidity": "89 % RH",
+            "light intensity": "16842 Lux",
+            "barometric pressure": "100780 Pa",
+            "wind direction": "264 degrees",
+            "wind speed": "1 m/s",
+            "rainfall hourly": "0 mm/hour",
+            "uv index": 0.9
+        }
+    },
+    "microphone_array": {
+        "center_latitude": "52.25532752777778",
+        "center_longitude": "20.90053722222222",
+        "microphones": [
+            {
+                "channel": 1,
+                "name": "NTG-2",
+                "latitude": "52.25534297880067",
+                "longitude": "20.90053722222222",
+                "height": "1.49",
+                "elevation": "10",
+                "azimuth": "0.0",
+                "distance": "1.72"
+            },
+            {
+                "channel": 2,
+                "name": "NTG-2",
+                "latitude": "52.25532752777778",
+                "longitude": "20.900562463062652",
+                "height": "1.49",
+                "elevation": "10",
+                "azimuth": "90.0",
+                "distance": "1.72"
+            },
+            {
+                "channel": 3,
+                "name": "NTG-2",
+                "latitude": "52.25531207675489",
+                "longitude": "20.90053722222222",
+                "height": "1.49",
+                "elevation": "10",
+                "azimuth": "180.0",
+                "distance": "1.72"
+            },
+            {
+                "channel": 4,
+                "name": "NTG-2",
+                "latitude": "52.25532752777778",
+                "longitude": "20.900511981381786",
+                "height": "1.49",
+                "elevation": "10",
+                "azimuth": "270.0",
+                "distance": "1.72"
+            },
+            {
+                "channel": 5,
+                "name": "NTG-2",
+                "latitude": "52.25533845330084",
+                "longitude": "20.90055507019165",
+                "height": "2.38",
+                "elevation": "20",
+                "azimuth": "45.0",
+                "distance": "1.72"
+            },
+            {
+                "channel": 6,
+                "name": "NTG-2",
+                "latitude": "52.25531660225472",
+                "longitude": "20.90055507019165",
+                "height": "2.38",
+                "elevation": "20",
+                "azimuth": "135.0",
+                "distance": "1.72"
+            },
+            {
+                "channel": 7,
+                "name": "NTG-2",
+                "latitude": "52.25531660225472",
+                "longitude": "20.900519374252788",
+                "height": "2.38",
+                "elevation": "20",
+                "azimuth": "225.0",
+                "distance": "1.72"
+            },
+            {
+                "channel": 8,
+                "name": "NTG-2",
+                "latitude": "52.25533845330084",
+                "longitude": "20.900519374252788",
+                "height": "2.38",
+                "elevation": "20",
+                "azimuth": "315.0",
+                "distance": "1.72"
+            }
+        ]
+    },
+    "drone": {
+        "sound_source": "Drone",
+        "type": "DJI Mavic 3 cine",
+        "movement": "Static",
+        "distance": "10",
+        "height": "20",
+        "azimuth": "0",
+        "rotation": "Right",
+        "additional_info": ""
+    }
+}

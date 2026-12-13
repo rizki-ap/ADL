@@ -3,6 +3,8 @@
 Things only you can do: hardware, recordings, downloads, purchases and decisions. Tick an item when it is done and add the date. Claude's list is in [to-do-claude.md](to-do-claude.md).
 
 ## Decisions
+- [ ] **Range goal:** confirm 300 m for drones ≥ 2 kg in rural areas and 100–150 m for 250 g drones (or set your own). See `device/array_design.md`.
+- [ ] **Array plan:** stay with the UMA-8 for now, or go for the 16-mic two-tier PDM array? Decide after Claude's geometry simulation.
 - [ ] **Detector `level` feature:** compute it over 50–4000 Hz instead of all bins? This makes the detector robust to wind, but needs a retrain and a Verilog change.
 - [ ] **Locator scope:** direction only (one UMA-8), or range and position too (two or more UMA-8s several metres apart)?
 - [ ] **Licences:** confirm the Salford DroneNoise licence before redistributing anything derived from it. Keep Al-Emadi-derived audio (inside DADS) out of defence or security use and out of git.
@@ -27,9 +29,16 @@ Things only you can do: hardware, recordings, downloads, purchases and decisions
 - [ ] Put the recordings in `dataset/own/<date>_<site>/`, with a short notes file (drone model, weather, wind).
 
 ## Datasets
+- [ ] **UaVirBASE:** run `python python\util_uavirbase_flatten.py --dry-run`, then without `--dry-run` (renames to `uavirbase_<folder>.wav/.json`, removes the empty folders). The audio is git-ignored; the labels stay in git.
 - [ ] **Western Sydney:** run `python python\util_wsu_download.py --list` again in a day or two. If it still returns 403, email j.rodrigueznino@westernsydney.edu.au and ask for a mirror.
 - [ ] **DDL (Zenodo 6459183):** download the real recordings (12.6 GB) into `dataset/ddl/`. Claude will add the script and readme.
 - [ ] Keep the ESC-50 clone in `dataset/esc50/ESC-50` (not in git).
+
+## Long-range array hardware
+- [ ] Check price and lead time of the IM73D122 (one distributor showed 39 weeks) and the IM72D128 at your suppliers.
+- [ ] Order a prototype set: 16 × IM69D130 breakout boards (or IM72D128 if available), 16 windscreens, and cable for 8 PDM data lines + clock.
+- [ ] Mechanical: a frame for the two-tier array (ring of about 0.75 m radius, 1 m above ground; mast 0.6 m higher). Wait for the geometry simulation before cutting anything.
+- [ ] When built: measure every mic position to about 1 cm and send them; Claude writes the device file.
 
 ## FPGA (DE10-Nano)
 - [ ] Quartus build of `verilog/` and the bring-up checks in `verilog/boards/de10_nano/readme.md`.

@@ -122,6 +122,26 @@ The small 249 g drone drifts most (60 % rms of its unsteady loading), the hexaco
 
 **Finding: the real "level fluctuation" is mostly not the drone.** In the quiet Salford recordings 60–98 % of the power is below 20 Hz (wind pressure on the ground plate). The detector's `level_std` sums all bins, so in those files it measures the wind: 5 dB in the mini hovers, 0.5 dB above 50 Hz. See section 6.
 
+## 3c. High-order harmonics above 2 kHz, fitted to the same hovers (`ana_gen_fit_hf.py`, v1.4)
+
+The hover fit sees blade harmonics 1–8 (up to 0.7–1.7 kHz). Above that, v1.3 extrapolated the power law as perfectly periodic tones. Real 2–4 kHz is more broadband, burstier, and (for the M300 and the Yuneec) quieter. Three per-drone settings now act only on harmonics above the 8th blade harmonic:
+
+| Setting | Physics | Fits |
+|---|---|---|
+| `harm_hf_roll` | extra roll-off, dB/octave (unsteady loading weakens at high reduced frequency) | tilt: 2–4 kHz minus 50–1000 Hz level |
+| `harm_hf_jitter` | azimuth wander of that part, per blade, 100 Hz band (the wake and inflow pattern wanders turbulently): harmonic k keeps exp(−k²j²/2) of its power as a tone, the rest becomes broadband around it | spectral flatness 2–4 kHz |
+| `harm_hf_mod` | log-normal level bursts per blade, 10 Hz | frame-to-frame jump of the 2–4 kHz level |
+
+Fitted one after the other on grids; real / v1.3 / v1.4:
+
+| Drone | tilt (dB) | flatness | jump (dB) | Fitted |
+|---|---|---|---|---|
+| mini | -1.81 / -3.83 / -2.38 | 0.53 / 0.50 / 0.56 | 0.45 / 0.29 / 0.51 | -6 dB/oct, 0.05 rad, 0.4 Np |
+| m300 | -7.51 / -3.19 / -5.20 | 0.52 / 0.37 / 0.52 | 0.41 / 0.26 / 0.39 | +3 dB/oct, 0.35 rad, 0.0 Np |
+| h520e | -4.52 / -1.58 / -3.93 | 0.53 / 0.48 / 0.53 | 0.34 / 0.29 / 0.35 | +6 dB/oct, 0.35 rad, 0.4 Np |
+
+The M300's tilt is still 2 dB too bright: the roll-off was fitted before the wander, and the sequence leaves it there. mavic borrows the mini's values; fpv and the DroneSpec default take the mean (+1 dB/oct, 0.25 rad, 0.27 Np).
+
 ## 4. Independent check: real flyovers (`ana_gen_vs_salford.py`)
 
 The Salford flyovers were recreated: same drone, 10 m height, 15 m/s, ground-plate microphone. Nothing in version 1.1 was fitted to these flyovers.
@@ -194,7 +214,8 @@ Results (features: real mean → generated mean):
 | v1.2 / v1 | 1.000 | mel10 (1.17 → −0.31), level fluctuation (4.07 → 2.00 dB), harmonicity (9.3 → 13.1 dB), MFCC 9–11 |
 | v1.2 / infra | 0.999 | mel10, mel09, high-band fluctuation; **level fluctuation and harmonicity gone** |
 | v1.2 / match | 0.997 | mel10 (1.17 → −0.02), mel21, MFCC 9–11 |
-| **v1.3 / match** | **0.988** | **3–4 kHz band fluctuation (mel35–39 std 0.40 → 0.30)**, spectral tilt (centroid 359 → 462 Hz, MFCC 3, mel00, mel35), mel06 |
+| v1.3 / match | 0.988 | **3–4 kHz band fluctuation (mel35–39 std 0.40 → 0.30)**, spectral tilt (centroid 359 → 462 Hz, MFCC 3, mel00, mel35), mel06 |
+| **v1.4 / match** | **0.994** | spectral tilt (MFCC 3: 12.3 → 4.8, centroid 359 → 458 Hz, mel35/36 too bright by ~0.6 dB, mel00 and mel06 too weak by ~1 dB); **the 3–4 kHz fluctuation is gone from the top features** (mel25_std remains, 0.39 → 0.32) |
 
 (mel10 is 473–583 Hz; earlier versions of this file called it 300–400 Hz, which was wrong.)
 
@@ -204,7 +225,9 @@ Results (features: real mean → generated mean):
 - **FPV blade-pass frequency:** the real Fp flyovers have their tones at ~525 Hz (516, 1032, 1548 Hz overhead), the unfitted preset at ~712 Hz. That put the FPV's fundamental in the wrong mel band and was the main source of the mel10 give-away. `ct` 0.014 → 0.0258.
 - **M300 tones in forward flight:** too clean (harmonicity 15 dB, real 9.5) while its spectrum matched to ±0.2 dB. Faster rpm jitter and more turbulence both help; `turb_fwd` = 4 (turbulence at 15 m/s is 4× the hover value: wake and body-wake ingestion) brings it to ~10.5 dB and also improves the low bands. Fitted on one file (ev2, M5); checked on M1. The Yuneec does not need it (more turbulence made its spectrum worse).
 
-**Still separable (AUC 0.988):**
+**v1.4:** the high-band flicker give-away is gone, but the AUC did not improve (0.988 → 0.994; with 42 files the difference is within the cross-validation noise). The classifier now relies on the spectral tilt alone.
+
+**Still separable (AUC 0.988, v1.3):**
 
 - **Fast fluctuation of the 3–4 kHz bands:** real frame-to-frame std 0.40, generated 0.30. The generated high frequencies come mainly from steady high-order loading harmonics; real ones are more broadband and intermittent.
 - **Spectral tilt:** real flyovers have relatively more below 350 Hz and less at 2–4 kHz (Yuneec: +1.5 to +3 dB low, −1 dB high; mini: about half that). The low-order forward-flight harmonics are stronger in reality: in-plane loading is not modelled (limit 2).
@@ -241,7 +264,7 @@ Turbulent wind pressure on the microphone / ground plate. Spectrum (1 + (f/2 Hz)
 1. ~~Temporal fluctuation~~ (v1.2: `load_mod`). Still open: scintillation over long paths; check against longer-range recordings (DDL, Western Sydney).
 2. ~~Background infrasound~~ (v1.3: `--infra-db`, matched background in the realism test).
 3. ~~Tone width and the 470–580 Hz band~~ (v1.3: fpv `ct`, m300 `turb_fwd`).
-4. **High-frequency fluctuation and tilt:** intermittent broadband above 2 kHz (blade self-noise with a load-dependent level), and stronger low-order harmonics in forward flight.
+4. ~~High-frequency fluctuation~~ (v1.4: `harm_hf_*`). **Forward-flight tilt** remains the main give-away: real flyovers have ~1 dB more at 50–110 Hz and 300–400 Hz and ~0.6 dB less at 3 kHz than the hover-fitted model. Candidates: in-plane loading (item 5), blade-to-blade mismatch (shaft-rate tones; not clearly visible in the hovers), forward-flight harmonic slope.
 5. **In-plane periodic loading and motor tones:** keep the tones at low elevation. Fit them on the off-axis hover microphones (M1, M9).
 6. **Repeat the scoreboard:** realism AUC, Pd vs SNR on generated drones, and octave levels. Only then use generated audio in training, with a held-out real test set.
 7. **Stage 3, `da_gen_apply_adc.py`:** microphone response, PDM output and FPGA test vectors.

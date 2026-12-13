@@ -11,6 +11,9 @@ Noise layers (any combination, --layers):
             (incoherent between microphones) unless --coherent
     pink    1/f noise, common to all microphones with an independent part
             (--pink-coherence)
+    diffuse pink ambient noise as an isotropic field (64 plane waves over the sphere, each
+            delayed per microphone from the positions in the _clean.json): the physical
+            inter-mic coherence. Use it for arrays and the locator
     wind    gusty low-frequency noise, independent per microphone (wind on the
             windscreen): band 2-200 Hz, slow amplitude modulation
     floor   microphone self-noise, white, --floor-db dB SPL in 50-8000 Hz. Default: the
@@ -146,6 +149,28 @@ def layer_infra(rng, n, fs, ch, fc=2.0, beta=2.5, f_cut=40.0, gust=0.5, gust_ban
     return out / np.sqrt(band_power(out[0], fs, 1.0, 50.0))
 
 
+def layer_diffuse(rng, n, fs, positions, k_dirs=64, c=343.0):
+    """Pink ambient noise as a diffuse (isotropic) field: k_dirs independent pink sources
+    spread evenly over the sphere (Fibonacci points), each arriving at every microphone
+    with its plane-wave delay. Gives the physical inter-mic coherence sin(kd)/(kd):
+    near 1 for close mics at low frequency, falling with frequency - unlike a common
+    component (zero delay on all mics), which a direction finder sees as a source
+    straight overhead. Unit band power per channel."""
+    P = np.asarray(positions, float)
+    P = P - P.mean(0)
+    i = np.arange(k_dirs) + 0.5
+    z = 1 - 2 * i / k_dirs
+    phi = np.pi * (1 + 5 ** 0.5) * i
+    U = np.stack([np.sqrt(1 - z ** 2) * np.cos(phi), np.sqrt(1 - z ** 2) * np.sin(phi), z], 1)
+    f = np.fft.rfftfreq(n, 1 / fs)
+    out = np.zeros((len(P), n))
+    for u in U:
+        S = np.fft.rfft(layer_pink(rng, n, 1, 0.0)[0])
+        tau = -(P @ u) / c
+        out += np.fft.irfft(S[None, :] * np.exp(-2j * np.pi * f[None, :] * tau[:, None]), n)
+    return out / np.sqrt(band_power(out[0], fs))
+
+
 def layer_floor(rng, n, fs, ch, level_db):
     x = rng.standard_normal((ch, n))
     p = band_power(x[0], fs, 50.0, min(8000.0, 0.45 * fs))
@@ -155,7 +180,9 @@ def layer_floor(rng, n, fs, ch, level_db):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="ADL generator stage 2: add environment noise to a _clean.wav")
     ap.add_argument("clean", help="<name>_clean.wav from da_gen_clean_signal.py (its .json must be next to it)")
-    ap.add_argument("--layers", default="real,wind", help="comma list of: real, pink, wind (+ floor via --floor-db)")
+    ap.add_argument("--layers", default="real,wind",
+                    help="comma list of: real, pink, diffuse, wind (+ floor via --floor-db). For arrays and the "
+                         "locator use diffuse (isotropic ambient field with physical inter-mic coherence)")
     ap.add_argument("--weights", default=None, help="power share of each layer, e.g. 0.7,0.3 (default equal)")
     ap.add_argument("--snr", type=float, default=None, help="dB, drone (loudest 1 s, mic 0) to noise, 50-4000 Hz")
     ap.add_argument("--level-db", type=float, default=50.0, help="noise level without --snr, dB SPL in 50-4000 Hz")
@@ -204,6 +231,13 @@ def main(argv=None):
         elif name == "pink":
             x = layer_pink(rng, n, ch, a.pink_coherence)
             info["layers"].append({"layer": "pink", "share": share, "coherence": a.pink_coherence})
+        elif name == "diffuse":
+            pos = meta.get("mics", {}).get("positions_m")
+            if pos is None or len(pos) != ch:
+                sys.exit("layer 'diffuse' needs the microphone positions in the _clean.json")
+            x = layer_diffuse(rng, n, fs, pos)
+            info["layers"].append({"layer": "diffuse", "share": share,
+                                   "model": "pink, 64 plane waves evenly over the sphere (isotropic field)"})
         elif name == "wind":
             x = layer_wind(rng, n, fs, ch)
             info["layers"].append({"layer": "wind", "share": share})

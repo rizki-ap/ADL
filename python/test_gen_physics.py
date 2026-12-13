@@ -27,7 +27,7 @@ sys.path.insert(0, HERE)
 import da_gen_physic as phys  # noqa: E402
 
 QUIET = dict(progress=lambda *a: None)
-STEADY = dict(thickness=False, arm_depth=0.0, load_mod=0.0, turbulence=0.0, selfnoise=0.0, rpm_jitter=0.0, trim=0.0,
+STEADY = dict(thickness=False, arm_depth=0.0, load_mod=0.0, harm_hf_jitter=0.0, harm_hf_mod=0.0, turbulence=0.0, selfnoise=0.0, rpm_jitter=0.0, trim=0.0,
               harm_amp=0.0, rpm_spread=0.0,
               ground=None, absorption=False)
 

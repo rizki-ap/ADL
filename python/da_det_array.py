@@ -43,10 +43,12 @@ class MicArray:
     channels: list                   # 1-based file channel of each microphone
     channels_in_file: int
     detector_channel: int            # 1-based file channel the detector uses
-    sensitivity_dbfs: float          # dBFS at 94 dB SPL, 1 kHz
+    sensitivity_dbfs: float          # dBFS at 94 dB SPL, 1 kHz (None: not calibrated)
     self_noise_dba: float            # dB(A) SPL
-    full_scale_db_spl: float
+    full_scale_db_spl: float         # None: not calibrated
     record_fs: int
+    axes: np.ndarray = None          # (n_mics, 3) unit pointing directions of directional mics, or None (omni)
+    pattern_power: float = 1.0       # directivity weight (0.5 (1 + cos))^power toward a direction
     info: dict = field(default_factory=dict, repr=False)
 
     # ---- geometry
@@ -109,8 +111,18 @@ class MicArray:
         k = self.channels.index(self.detector_channel)
         return self.mic_signals(xs)[k]
 
+    def weights(self, u):
+        """Per-mic weight for unit directions u (..., 3): 1 for omni mics; for directional
+        mics a cardioid-like (0.5 (1 + cos angle))^power, so a mic pointing away from a
+        candidate direction (whose phase is unreliable off-axis) counts little."""
+        if self.axes is None:
+            return np.ones(u.shape[:-1] + (self.n_mics,))
+        return np.clip(0.5 * (1 + u @ self.axes.T), 0, 1) ** self.pattern_power
+
     def to_pascal(self, x_fs):
         """Digital full scale (+-1) -> pascals, using the datasheet sensitivity (calibrate!)."""
+        if self.sensitivity_dbfs is None:
+            raise ValueError(f"{self.name}: no calibrated sensitivity in the device file")
         pa_fs = 1.0 * 10 ** (-self.sensitivity_dbfs / 20.0)      # 1 Pa = 94 dB SPL at sensitivity dBFS
         return np.asarray(x_fs) * pa_fs
 
@@ -131,7 +143,12 @@ def load_array(name=DEFAULT_ARRAY):
     with open(array_path(name)) as f:
         d = json.load(f)
     cap = d["capsule"]
-    return MicArray(name=d["name"], positions=np.array([m["xyz_m"] for m in d["mics"]], float),
+    axes = None
+    if all("axis_az_deg" in m for m in d["mics"]):
+        az = np.deg2rad([m["axis_az_deg"] for m in d["mics"]])
+        el = np.deg2rad([m.get("axis_el_deg", 0.0) for m in d["mics"]])
+        axes = np.stack([np.cos(el) * np.cos(az), np.cos(el) * np.sin(az), np.sin(el)], 1)
+    return MicArray(axes=axes, pattern_power=float(cap.get("pattern_power", 1.0)),name=d["name"], positions=np.array([m["xyz_m"] for m in d["mics"]], float),
                     channels=[m["ch"] for m in d["mics"]], channels_in_file=d["channels_in_file"],
                     detector_channel=d["detector_channel"], sensitivity_dbfs=cap["sensitivity_dbfs_at_94db_spl"],
                     self_noise_dba=cap["self_noise_dba_spl"], full_scale_db_spl=cap["full_scale_db_spl"],
@@ -160,13 +177,16 @@ def gcc_phat(x1, x2, fs, max_tau=None, band=None, interp=16):
     return (np.argmax(np.abs(cc)) - m) / float(interp * fs)
 
 
-def srp_phat(mics, arr, fs, band=(500.0, 4000.0), az_step=2.0, el_step=3.0, el_range=(0.0, 90.0), interp=8):
+def srp_phat(mics, arr, fs, band=(500.0, 4000.0), az_step=2.0, el_step=3.0, el_range=(0.0, 90.0), interp=8,
+             directivity=True):
     """Steered response power with phase transform over an azimuth/elevation grid,
     computed as the sum over microphone pairs of their GCC-PHAT at the pair delay of
     each direction (same result as steering the spectra, much less memory).
     mics: (n_mics, n) one block (e.g. 1 s). Returns (az_deg, el_deg, power_map, az_grid, el_grid).
     A planar array cannot tell up from down: el_range defaults to the upper half-space
-    (array lying flat, looking up)."""
+    (array lying flat, looking up).
+    directivity: for arrays of directional mics (device file gives each mic's axis), each
+    pair's contribution to a direction is weighted by both mics' pattern toward it."""
     n = mics.shape[1]
     nfft = 1 << int(np.ceil(np.log2(2 * n)))
     X, f = _spectra(mics * np.hanning(n)[None, :], fs, nfft)
@@ -175,6 +195,10 @@ def srp_phat(mics, arr, fs, band=(500.0, 4000.0), az_step=2.0, el_step=3.0, el_r
     el = np.deg2rad(np.arange(el_range[0], el_range[1] + 1e-9, el_step))
     A, E = np.meshgrid(az, el, indexing="ij")
     tau = arr.delays(A, E)                                          # (naz, nel, n_mics)
+    W = None
+    if directivity and arr.axes is not None:
+        u = np.stack([np.cos(E) * np.cos(A), np.cos(E) * np.sin(A), np.sin(E)], -1)
+        W = arr.weights(u)
     P = np.zeros(A.shape)
     L = nfft * interp
     for i, j in arr.pairs:
@@ -184,7 +208,8 @@ def srp_phat(mics, arr, fs, band=(500.0, 4000.0), az_step=2.0, el_step=3.0, el_r
         lag = (tau[..., j] - tau[..., i]) * fs * interp
         k0 = np.floor(lag).astype(int)
         w = lag - k0
-        P += (1 - w) * cc[k0 % L] + w * cc[(k0 + 1) % L]
+        c_ = (1 - w) * cc[k0 % L] + w * cc[(k0 + 1) % L]
+        P += c_ if W is None else W[..., i] * W[..., j] * c_
     i, j = np.unravel_index(np.argmax(P), P.shape)
     return np.rad2deg(az[i]), np.rad2deg(el[j]), P, np.rad2deg(az), np.rad2deg(el)
 
@@ -195,7 +220,9 @@ def main():
     ap.add_argument("--array", default=DEFAULT_ARRAY, help="device/mics/<name>.json (default uma8)")
     ap.add_argument("--doa", action="store_true", help="SRP-PHAT direction of arrival per block")
     ap.add_argument("--block", type=float, default=1.0, help="s")
-    ap.add_argument("--band", default="500,4000", help="Hz, SRP-PHAT band")
+    ap.add_argument("--band", default="500,3900", help="Hz, SRP-PHAT band (UMA-8: keep below its ~4 kHz aliasing)")
+    ap.add_argument("--az-step", type=float, default=2.0, help="deg (use ~1 for large arrays)")
+    ap.add_argument("--el-step", type=float, default=3.0, help="deg")
     a = ap.parse_args()
     arr = load_array(a.array)
     print(arr.summary())
@@ -215,7 +242,7 @@ def main():
         lo, hi = (float(v) for v in a.band.split(","))
         nb = int(a.block * fs)
         for s in range(0, m.shape[1] - nb + 1, nb):
-            az, el, *_ = srp_phat(m[:, s:s + nb], arr, fs, band=(lo, min(hi, arr.alias_hz)))
+            az, el, *_ = srp_phat(m[:, s:s + nb], arr, fs, band=(lo, hi), az_step=a.az_step, el_step=a.el_step)
             print(f"  t {s / fs:6.1f} s   azimuth {az:6.1f} deg   elevation {el:5.1f} deg")
 
 

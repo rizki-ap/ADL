@@ -1,0 +1,130 @@
+{
+ "name": "uavirbase",
+ "title": "UaVirBASE recording array (Jekatery\u0144czuk et al. 2025): 8 x Rode NTG-2 on two rings, Behringer UMC1820",
+ "default_target": false,
+ "frame": "x = east, y = north, z = up; origin = array centre at the height of the lower ring (1.49 m above ground). Microphone azimuths in label.json are compass bearings (0 = north, 90 = east). axis_az_deg / axis_el_deg: each mic's pointing direction in the array frame (outward along its compass azimuth, tilted up by the label's 'elevation').",
+ "mics": [
+  {
+   "ch": 1,
+   "name": "NTG-2 #1",
+   "compass_az_deg": 0,
+   "xyz_m": [
+    0.0,
+    1.72,
+    0
+   ],
+   "axis_az_deg": 90,
+   "axis_el_deg": 10.0
+  },
+  {
+   "ch": 2,
+   "name": "NTG-2 #2",
+   "compass_az_deg": 90,
+   "xyz_m": [
+    1.72,
+    0.0,
+    0
+   ],
+   "axis_az_deg": 0,
+   "axis_el_deg": 10.0
+  },
+  {
+   "ch": 3,
+   "name": "NTG-2 #3",
+   "compass_az_deg": 180,
+   "xyz_m": [
+    0.0,
+    -1.72,
+    0
+   ],
+   "axis_az_deg": 270,
+   "axis_el_deg": 10.0
+  },
+  {
+   "ch": 4,
+   "name": "NTG-2 #4",
+   "compass_az_deg": 270,
+   "xyz_m": [
+    -1.72,
+    -0.0,
+    0
+   ],
+   "axis_az_deg": 180,
+   "axis_el_deg": 10.0
+  },
+  {
+   "ch": 5,
+   "name": "NTG-2 #5",
+   "compass_az_deg": 45,
+   "xyz_m": [
+    1.2162,
+    1.2162,
+    0.89
+   ],
+   "axis_az_deg": 45,
+   "axis_el_deg": 20.0
+  },
+  {
+   "ch": 6,
+   "name": "NTG-2 #6",
+   "compass_az_deg": 135,
+   "xyz_m": [
+    1.2162,
+    -1.2162,
+    0.89
+   ],
+   "axis_az_deg": 315,
+   "axis_el_deg": 20.0
+  },
+  {
+   "ch": 7,
+   "name": "NTG-2 #7",
+   "compass_az_deg": 225,
+   "xyz_m": [
+    -1.2162,
+    -1.2162,
+    0.89
+   ],
+   "axis_az_deg": 225,
+   "axis_el_deg": 20.0
+  },
+  {
+   "ch": 8,
+   "name": "NTG-2 #8",
+   "compass_az_deg": 315,
+   "xyz_m": [
+    -1.2162,
+    1.2162,
+    0.89
+   ],
+   "axis_az_deg": 135,
+   "axis_el_deg": 20.0
+  }
+ ],
+ "channels_in_file": 8,
+ "unused_channels": [],
+ "detector_channel": 1,
+ "geometry_status": "From label.json (identical in all 132 recordings): horizontal radius 1.72 m from the GPS positions; lower ring ch1-4 at 1.49 m (N, E, S, W), upper ring ch5-8 at 2.38 m (NE, SE, SW, NW). The 'elevation' 10/20 deg in label.json is read as the microphones' upward tilt (it does not match the heights as a position angle).",
+ "board": {
+  "interface": "Behringer UMC1820",
+  "record_fs_hz": 96000,
+  "bits": 32,
+  "sample_rates_hz": [
+   96000
+  ]
+ },
+ "capsule": {
+  "part": "Rode NTG-2",
+  "type": "shotgun, supercardioid (directional: each mic points outward along its azimuth, tilted up)",
+  "sensitivity_dbfs_at_94db_spl": null,
+  "self_noise_dba_spl": 18.0,
+  "full_scale_db_spl": null,
+  "sensitivity_status": "not calibrated: the interface gain is unknown, levels are dBFS only",
+  "pattern_power": 1.0,
+  "directivity_note": "the locator weights each mic by (0.5 (1 + cos angle to its axis))^pattern_power: shotgun mics' off-axis phase is unreliable (ana_loc_uavirbase.py: low-elevation failures fixed by this weighting)"
+ },
+ "sources": [
+  "dataset/uavirbase/*/label.json",
+  "Jekatery\u0144czuk, Szadkowski, Piotrowski, Applied Sciences 15(10):5378, 2025"
+ ]
+}

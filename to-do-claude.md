@@ -5,12 +5,19 @@ Manual work (hardware, recordings, downloads, decisions) is in [to-do-edes.md](t
 
 ## Next
 
+### Long range and array design (goal: 300 m for drones ≥ 2 kg; see `device/array_design.md`) — top priority
+- [ ] **Range sweep on generated scenes:** drones (mini, mavic, fpv, h520e, m300) at 50–500 m, heights 30–120 m, backgrounds 35 / 45 / 55 dBA, through the current detector. This checks the estimated range table in `device/array_design.md`.
+- [ ] **Device files for candidate arrays:** UMA-8 (exists), 16-mic flat ring, 16-mic spiral, 16-mic two-tier (12-mic ring r 0.75 m + 4-mic mast 0.6 m up). Add capsule entries for IM73D122, IM72D128 and IM69D130 (self-noise, sensitivity, LFRO).
+- [ ] **Geometry comparison:** run the candidates through `ana_loc_on_synth.py`, extended to low elevations (0–25°) and 50–500 m. Compare detection range, direction error and elevation near the horizon; recommend one geometry.
+- [ ] **Narrowband detector:** long FFTs that track the blade-pass harmonics over several seconds (expected 10–15 dB). Compare with the current 1 s random forest on Salford, UaVirBASE and generated long-range scenes.
+- [ ] **Beamformed detection:** run the detector on the array's beam output toward the SRP peak instead of one mic (array gain for detection, not only direction).
+
 ### Generator (`python/da_gen_*`, see `python/generator.md` §8)
-- [ ] High-frequency fluctuation: intermittent broadband above 2 kHz (blade self-noise with a load-dependent level). Target: realism give-away mel35–39_std (real 0.40, generated 0.30).
-- [ ] Spectral tilt in forward flight: stronger low-order harmonics, i.e. in-plane periodic loading. Fit on the off-axis hover mics (M1, M9). Target: centroid (real 359 Hz, generated 462 Hz), Yuneec low bands.
+- [ ] **Spectral tilt in forward flight** (now the only realism give-away): real flyovers have ~1 dB more at 50–110 and 300–400 Hz and ~0.6 dB less at 3 kHz. Try in-plane periodic loading (fit on off-axis hover mics M1, M9) and a forward-flight harmonic slope. Target: centroid (real 359 Hz, generated 458 Hz), MFCC 3.
+- [ ] M300: 2–4 kHz still 2 dB too bright on hovers (refit roll and wander jointly).
 - [ ] Motor and ESC tones.
 - [ ] Scintillation over long paths. Check against longer-range data (DDL, Western Sydney) once they are downloaded.
-- [ ] Rerun the scoreboard after each step: realism AUC (now 0.988), Pd vs SNR on generated drones, octave levels.
+- [ ] Rerun the scoreboard after each step: realism AUC (now 0.994, v1.4), and the outdated ones: Pd vs SNR on generated drones (`ana_det_on_synth.py`, last v1.1), flyover octave levels (`ana_gen_vs_salford.py`, last v1.1).
 - [ ] Stage 3, `da_gen_apply_adc.py`: UMA-8 capsule response, PDM bitstream, FPGA test vectors.
 - [ ] Only then: use generated audio in training, with a held-out real test set.
 
@@ -20,24 +27,39 @@ Manual work (hardware, recordings, downloads, decisions) is in [to-do-edes.md](t
 - [ ] Cross-dataset gap (Salford+ESC → DADS AUC 0.81): domain augmentation; retrain with UMA-8 recordings once they exist.
 
 ### Locator
-- [ ] Multi-block tracking on top of `da_det_array.srp_phat` (smoothing, track gating, only when the detector says "drone").
+- [ ] Locator accuracy at the edges of detection: the 90 % error (11–19° at ≥ 10 dB) comes from just-detected far windows. Try confidence-weighted smoothing, a Kalman tracker in azimuth/elevation rate, and SRP with frequency weighting toward the drone's harmonics.
 - [ ] Two-array triangulation (range and position), plus a sync tool for two UMA-8s (align the start and end impulses, fit the clock drift).
-- [ ] Locator validation script (`ana_loc_*`): direction error vs SNR on generated scenes, then on real data (DDL, Western Sydney, own UMA-8 flights with flight logs).
-- [ ] Fix the zenith artefact: a background that is partly identical on all mics steers SRP-PHAT straight up when the drone is weak. Model realistic ambient-noise coherence in the generator, and in the locator suppress or flag that direction.
+- [ ] **UaVirBASE locator, next:** the other 96 files (Back, Left, Right headings) — needs the laptop run or staging 12 GB; explain the bearing-dependent azimuth error (−7…+9°) and the 5° low elevation.
+- [ ] UaVirBASE for the detector: the 4 ambient files as real negatives; drone files as positives at 10–28 m (high-pass first: 90 % of power < 100 Hz).
+- [ ] Locator on real data: DDL (labels), Western Sydney (GPS), own UMA-8 flights (`util_align_flightlog.py` truth).
+- [ ] Discrete noise sources (road, generator) in the generator, then revisit the background-map subtraction (`--bg`, off by default).
 
 ### Data
-- [ ] `util_rec_uma8.py`: record 8 raw channels at 48 kHz, plus a JSON with the array position, heading, site and notes.
-- [ ] `util_align_flightlog.py`: DJI / AirData CSV → per-second azimuth, elevation and range from the array (ground truth for own recordings).
 - [ ] DDL (Zenodo 6459183): download script, `dataset/ddl/readme.md`, a loader that reads labels from file names.
 - [ ] Western Sydney: retry the download once the server is back, then `ana_loc_wsu.py` (24-mic DOA vs GPS).
 - [ ] DADS `--stream` option (read the parquet shards without a full download).
 
 ### FPGA (`verilog/`)
 - [ ] Multichannel capture ring to the HPS (record with the deployed mics).
-- [ ] 7-channel PDM front end in the UMA-8 layout, plus a direction-finder block (GCC-PHAT with sub-sample interpolation; reference: `da_det_array.py`).
+- [ ] 16-channel PDM front end (8 data lines, PDM clock 3.072 MHz for full mic SNR) for the chosen geometry, plus a direction-finder block (GCC-PHAT / SRP with sub-sample interpolation and mic weighting; reference: `da_det_array.py`). The UMA-8 7-channel layout is an intermediate step.
 - [ ] Update the bit-exact model and testbench when the detector `level` feature changes.
 
 ## Done
+
+### 2026-12-14
+- [x] Range and hardware study: 300 m SNR budget from calibrated Salford levels, microphone parameters and options (IM73D122, IM72D128, IM69D130, IM73A135, EM272), geometry options and a recommended 16-mic two-tier array → `device/array_design.md`.
+
+### 2026-12-13 (night)
+- [x] Locator: mic-direction weighting for directional mics (`da_det_array`, device `axis_az_deg`/`axis_el_deg`); UaVirBASE Front: median 9.9° → 7.7°, 90 % 51° → 12.3°, blocks within 20° 73 % → 94 %; low-elevation failures fixed. Ground-reflection steering and higher bands tried and dropped.
+- [x] UaVirBASE locator run, Front heading (32 files): median direction error 9.9°, 73 % of 1 s blocks within 20°; azimuth unbiased (+3°), elevation 7° low, failures only at the lowest elevation (`ana_loc_uavirbase.py`, `python/loc_fig/`).
+- [x] UaVirBASE reviewed: 132 labels checked (128 Mavic 3 Cine hovers = 32 positions × 4 headings, 4 ambient), `device/mics/uavirbase.json`, `dataset/uavirbase/readme.md`, flatten script `util_uavirbase_flatten.py`, `.gitignore`; first locator check finds the drone (13° azimuth bias).
+
+### 2026-12-13 (evening)
+- [x] Generator v1.4: high-order harmonics above 2 kHz (`harm_hf_roll`, `harm_hf_jitter`, `harm_hf_mod`) fitted per drone on hovers (`ana_gen_fit_hf.py`). The 3–4 kHz flicker give-away is gone; realism AUC 0.994 (spectral tilt left).
+- [x] Diffuse ambient-noise layer (`da_gen_add_noise.py --layers diffuse`): physical inter-mic coherence, no false zenith source.
+- [x] Locator `da_det_locate.py`: detector-gated SRP-PHAT, gated tracking, `--truth` errors, optional `--bg`.
+- [x] `ana_loc_on_synth.py`: median direction error 5–8° at SNR ≥ 10 dB on generated UMA-8 passes; detection limits below 5 dB; background subtraction off by default (it removes the faint drone).
+- [x] `util_rec_uma8.py` (UMA-8 recording + metadata JSON) and `util_align_flightlog.py` (flight log → array-frame truth with sound travel time).
 
 ### 2026-12-13
 - [x] UMA-8 as the default sensor:
