@@ -5,6 +5,11 @@ Manual work (hardware, recordings, downloads, decisions) is in [to-do-edes.md](t
 
 ## Next
 
+### Architecture refactor (`python/architecture.md`)
+- [ ] **Hardware model `da_hw_*`:** `da_hw_mic.py` (sensitivity, self-noise, LFRO, clipping from the device file), `da_hw_adc.py` (PDM → CIC → FIR → counts, reusing the bit-exact model), `da_hw_run.py` (`_pa.wav` → counts WAV + `_hw.json`). Replaces the planned `da_gen_apply_adc.py`.
+- [ ] **Detector split:** `da_det_prep` / `da_det_cls` / `da_det_loc` / `da_det_trk` with `da_det_config.py` + `da_det_config.toml`; a test that the hardware section matches `verilog/rtl/adl_cfg.vh`.
+- [ ] Move the tests to pytest.
+
 ### Long range and array design (goal: 300 m for drones ≥ 2 kg; see `device/array_design.md`) — top priority
 - [ ] **Range sweep on generated scenes:** drones (mini, mavic, fpv, h520e, m300) at 50–500 m, heights 30–120 m, backgrounds 35 / 45 / 55 dBA, through the current detector. This checks the estimated range table in `device/array_design.md`.
 - [ ] **Device files for candidate arrays:** UMA-8 (exists), 16-mic flat ring, 16-mic spiral, 16-mic two-tier (12-mic ring r 0.75 m + 4-mic mast 0.6 m up). Add capsule entries for IM73D122, IM72D128 and IM69D130 (self-noise, sensitivity, LFRO).
@@ -18,7 +23,7 @@ Manual work (hardware, recordings, downloads, decisions) is in [to-do-edes.md](t
 - [ ] Motor and ESC tones.
 - [ ] Scintillation over long paths. Check against longer-range data (DDL, Western Sydney) once they are downloaded.
 - [ ] Rerun the scoreboard after each step: realism AUC (now 0.994, v1.4), and the outdated ones: Pd vs SNR on generated drones (`ana_det_on_synth.py`, last v1.1), flyover octave levels (`ana_gen_vs_salford.py`, last v1.1).
-- [ ] Stage 3, `da_gen_apply_adc.py`: UMA-8 capsule response, PDM bitstream, FPGA test vectors.
+- [ ] Stage 3 is now the hardware model `da_hw_*` (see Architecture refactor above).
 - [ ] Only then: use generated audio in training, with a held-out real test set.
 
 ### Detector (`python/da_det_*`)
@@ -36,7 +41,8 @@ Manual work (hardware, recordings, downloads, decisions) is in [to-do-edes.md](t
 
 ### Data
 - [ ] DDL (Zenodo 6459183): download script, `dataset/ddl/readme.md`, a loader that reads labels from file names.
-- [ ] Western Sydney: retry the download once the server is back, then `ana_loc_wsu.py` (24-mic DOA vs GPS).
+- [ ] DDL: find the 8-mic cube geometry (paper), write `device/mics/ddl.json`, a loader that joins 0.1 s clips by sequence ID, and run the locator against the file-name labels; review all 36 sessions.
+- [ ] Western Sydney: narrowband tracking over many seconds to keep the Air 3 beyond 80 m; run the training sessions too if downloaded.
 - [ ] DADS `--stream` option (read the parquet shards without a full download).
 
 ### FPGA (`verilog/`)
@@ -46,7 +52,14 @@ Manual work (hardware, recordings, downloads, decisions) is in [to-do-edes.md](t
 
 ## Done
 
+### 2026-12-15
+- [x] Architecture written (`python/architecture.md`): generator in Pa → hardware model `da_hw_*` → detector stages, file boundaries `_pa.wav`/`_pa.json` and counts WAV/`_hw.json`, FPGA partition, config rules.
+- [x] Generator split into stages: `da_gen_drone` (+ `gen_lib/drones.toml`), `da_gen_kin`, `da_gen_src`, `da_gen_prop`, `da_gen_array`, `da_gen_env`, `da_gen_scene`, `da_gen_util`, `da_gen_io`; `da_gen_physic.py` is now a compatibility front. Outputs bit-identical to the old code (`test_gen_regression.py`, `test_data/gen_reference.npz`).
+- [x] TOML config: `da_gen_config.py` + `da_gen_config.toml`, `da_gen_run.py` (`--set`, `--sweep`, `--print-config`, writes `_pa.wav` + `_pa.json` with the resolved config); `test_gen_config.py`; `test_separation.py` covers `da_hw_*`.
+
 ### 2026-12-14
+- [x] Western Sydney test_1 (24 mics, GPS): channel order, sync and time base worked out; array pose fitted (8.5 m west of take-off, −1° vs authors' −5°). Direction error median 2.5° at 0–40 m, 6.4° at 40–80 m, lost beyond ~80 m (`ana_loc_wsu.py`, `python/loc_fig/WSU_*`).
+- [x] DDL extracted and first look: 8 ch, 96 kHz, 0.1 s clips, labels in file names (`dataset/DDL-surrey/readme.md`); array geometry still missing.
 - [x] Range and hardware study: 300 m SNR budget from calibrated Salford levels, microphone parameters and options (IM73D122, IM72D128, IM69D130, IM73A135, EM272), geometry options and a recommended 16-mic two-tier array → `device/array_design.md`.
 
 ### 2026-12-13 (night)

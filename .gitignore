@@ -43,3 +43,7 @@ dataset/wsu/*
 # UaVirBASE (CC BY 4.0, ~17 GB of 96 kHz 8-channel audio): keep the labels and readme, not the audio
 dataset/uavirbase/*.wav
 dataset/uavirbase/2024*/
+
+# DDL Surrey (CC BY 4.0, 12.6 GB zip + extracted clips)
+dataset/DDL-surrey/*.zip
+dataset/DDL-surrey/real_data/

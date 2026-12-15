@@ -3,9 +3,10 @@
 **Version:** 1.1, 13 December 2026. Version 1.1 adds periodic blade loading, rotor rpm spread and per-drone values, all fitted to real hovers.  
 **Files:**
 
-- `da_gen_physic.py` (library), `da_gen_clean_signal.py` (stage 1), `da_gen_add_noise.py` (stage 2)
+- Stages (since 14 Dec 2026, see `architecture.md`): `da_gen_drone.py` + `gen_lib/drones.toml`, `da_gen_kin.py`, `da_gen_src.py`, `da_gen_prop.py`, `da_gen_array.py`, `da_gen_env.py`, run by `da_gen_scene.py`; `da_gen_physic.py` re-exports them
+- Runs: `da_gen_run.py` + `da_gen_config.toml`, or `da_gen_clean_signal.py` (stage 1) then `da_gen_add_noise.py` (stage 2)
 - Fitting: `ana_gen_fit_hover.py`
-- Checks: `test_gen_physics.py`, `ana_gen_vs_salford.py`, `ana_det_on_synth.py`, `ana_gen_realism.py`
+- Checks: `test_gen_physics.py`, `test_gen_regression.py`, `ana_gen_vs_salford.py`, `ana_det_on_synth.py`, `ana_gen_realism.py`
 - Figures: `gen_fig/`
 
 The generator computes the sound of a multirotor from the forces its blades exert on the air as they rotate and fly. It is a hybrid of first-principles acoustics and a few empirical values per drone:

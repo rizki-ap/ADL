@@ -1,0 +1,48 @@
+# ADL generator run configuration (read by da_gen_run.py through da_gen_config.py).
+# List only what differs from the defaults in da_gen_config.py; unknown keys are an error.
+# Leave a key out for its default (TOML has no null); on the command line "none" means None.
+# Override any key: python python\da_gen_run.py --set drone.type=m300 --set flight.height_m=50
+# Libraries are referenced by name: drones in gen_lib/drones.toml, arrays in device/mics/*.json.
+
+[run]
+duration_s = 10.0
+fs = 16000
+seed = 0
+# name = "mavic_fly"          # default <drone>_<path>_s<seed>
+# out_dir = "dataset/synth"
+
+[drone]
+type = "mavic"
+# set = { mass = 1.1 }        # DroneSpec field overrides (e.g. payload)
+
+[flight]
+path = "flyover"              # flyover | hover
+height_m = 10.0
+speed_m_s = 15.0
+offset_m = 0.0
+heading_deg = 0.0
+
+[sensor]
+array = "uma8"                # device/mics/uma8.json (default target sensor)
+height_m = 1.2
+
+[air]
+temp_c = 15.0
+rh_pct = 70.0
+
+[ground]
+reflection = 0.8
+
+[source]
+# Options fields of da_gen_scene.py; left out = the drone preset's fitted value
+# rpm_jitter = 0.01
+# attitude_jitter = 0.5      # deg rms body wobble
+# wander = 0.2               # m rms position hold wander
+
+[environment]
+layers = ["diffuse", "wind"]  # diffuse = isotropic ambient field (right inter-mic coherence for arrays)
+weights = [0.7, 0.3]
+snr_db = 10.0                 # drone (loudest 1 s, mic 0) to noise, 50-4000 Hz; leave out to use level_db
+infra_db = -15.0              # calm day; +11..+16 breezy (Salford)
+floor_mic = "uma8"            # capsule self-noise from the device file
+seed = 1

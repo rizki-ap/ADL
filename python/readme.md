@@ -10,19 +10,34 @@ This folder holds two independent pipelines plus analysis, tests and utilities, 
 | `test_*` | Checks (physics, separation) | — | PASS / FAIL |
 | `util_*` | Dataset and plotting tools | — | — |
 
-**Hard rule (as in GSL):** no `da_det_*` file imports a `da_gen_*` module or reads a generator `.json`. The detector only ever sees a `.wav`, exactly like a real system, so detection results on generated audio are honest. No `da_gen_*` file imports a `da_det_*` module. `python python\test_separation.py` checks this, including the FPGA model and simulation scripts in `verilog/`.
+**Hard rule (as in GSL):** no `da_det_*` file imports a `da_gen_*` module or reads a generator `.json`. The detector only ever sees a `.wav`, exactly like a real system, so detection results on generated audio are honest. No `da_gen_*` file imports a `da_det_*` module. The hardware model (`da_hw_*`, planned) imports neither. `python python\test_separation.py` checks this, including the FPGA model and simulation scripts in `verilog/`.
 
 ## Generator (`da_gen_*`)
 
 | File | Role |
 |---|---|
-| `da_gen_physic.py` | Shared physics library, imported by every `da_gen_*` file. Covers air (speed of sound, density, ISO 9613-1 absorption), drone presets and rotor loads, the compact Ffowcs Williams–Hawkings solver (loading and thickness noise in retarded time), and the flight scene (trajectory, attitude, microphones, ground reflection). Details in `generator.md`. |
-| `da_gen_clean_signal.py` | **Stage 1**, physics only: a drone hovers or flies past one or more microphones. Writes `<name>_clean.wav` (float32, actual pascals, one channel per microphone) and `<name>_clean.json` (all parameters and the ground truth: drone track, range and delay per microphone, rpm and BPF per rotor). |
-| `da_gen_add_noise.py` | **Stage 2**, environment only. Adds any combination of noise layers: `real` (no-drone recordings, a separate segment per microphone), `pink`, `diffuse` (isotropic ambient field with the physical inter-mic coherence: use it for arrays and the locator), `wind` (gusty, per microphone), the infrasound layer (`--infra-db`) and the microphone noise floor (default: the UMA-8 capsule's self-noise). The level is set by a target SNR or an absolute level. Writes `<name>_noisy.wav` and `<name>_noisy.json`. |
+| `da_gen_run.py` | **One run from a TOML config** (`da_gen_config.toml` + more files + `--set section.key=value` overrides; `--sweep key=v1,v2,...`). Writes `<name>_pa.wav` (drone + environment, float32 Pa, one channel per mic) and `<name>_pa.json` (ground truth + the fully resolved config). |
+| `da_gen_config.py` / `da_gen_config.toml` | Config sections `run`, `drone`, `flight`, `sensor`, `air`, `ground`, `source`, `environment`; unknown keys are errors; `--print-config` shows the resolved config. |
+| `da_gen_drone.py` + `gen_lib/drones.toml` | Drone library: `DroneSpec` and the presets (mini, mavic, fpv, h520e, m300) read from TOML. Add a drone type by adding a table. |
+| `da_gen_kin.py` | Kinematics: paths (hover, flyover), position wander, attitude, steady rotor loads, rotor speeds, blade-element positions and velocities. |
+| `da_gen_src.py` | Source: unsteady blade loading (periodic distortion, high-order harmonics, turbulence, load drift) → forces on each blade element. |
+| `da_gen_prop.py` | Propagation: air (speed of sound, density, ISO 9613-1 absorption), compact FW-H radiation in retarded time, ground image, absorption filter, decimation. |
+| `da_gen_array.py` | Sensor geometry from `device/mics/*.json` (default UMA-8) or simple layouts (`single`, `salford`, `lineN:d`). |
+| `da_gen_env.py` | Environment: noise layers (`real`, `pink`, `diffuse`, `wind`, infrasound, capsule floor) and `environment()`, which mixes them to a target SNR or level. |
+| `da_gen_scene.py` | `Options` and `simulate()`: runs kinematics → source → propagation for every blade element, drawing random numbers in a fixed order. |
+| `da_gen_physic.py` | Compatibility front: re-exports the stage modules, so `import da_gen_physic as phys` (analysis scripts, `drone_catalog/`) keeps working. |
+| `da_gen_util.py`, `da_gen_io.py` | Band-limited noise helpers, rotations; WAV / JSON writers. |
+| `da_gen_clean_signal.py` | Two-step route, **stage 1**, physics only: a drone hovers or flies past one or more microphones. Writes `<name>_clean.wav` (float32, actual pascals, one channel per microphone) and `<name>_clean.json` (all parameters and the ground truth: drone track, range and delay per microphone, rpm and BPF per rotor). |
+| `da_gen_add_noise.py` | Two-step route, **stage 2**, environment only (calls `da_gen_env.environment`). Adds any combination of noise layers: `real` (no-drone recordings, a separate segment per microphone), `pink`, `diffuse` (isotropic ambient field with the physical inter-mic coherence: use it for arrays and the locator), `wind` (gusty, per microphone), the infrasound layer (`--infra-db`) and the microphone noise floor (default: the UMA-8 capsule's self-noise). The level is set by a target SNR or an absolute level. Writes `<name>_noisy.wav` and `<name>_noisy.json`. |
+
+The stages and the planned hardware model (`da_hw_*`) and detector stages are described in `architecture.md`.
 
 The run order is stage 1, then stage 2. A stage 3 for the microphone and ADC (PDM, sensitivity, clipping), like GSL's `gs_gen_apply_adc.py`, is not written yet.
 
 ```powershell
+python python\da_gen_run.py                                                    # python\da_gen_config.toml
+python python\da_gen_run.py --set drone.type=m300 --set flight.height_m=50 --set environment.snr_db=0
+python python\da_gen_run.py --sweep flight.offset_m=0,50,100,200 --set drone.type=m300
 python python\da_gen_clean_signal.py --list                                     # drone presets
 python python\da_gen_clean_signal.py --drone mavic --path flyover --height 10 --speed 15 --plot -o dataset\synth\mavic_fly
 python python\da_gen_add_noise.py dataset\synth\mavic_fly_clean.wav --layers diffuse,wind --weights 0.8,0.2 --snr 10
@@ -122,6 +137,7 @@ On generated passes (`ana_loc_on_synth.py`: mavic ×2, mini, m300 and fpv passin
 - **Noise model matters:** with the old `pink` layer (half of it identical on all mics = a source straight overhead) errors at low SNR are twice as large; the physical `diffuse` field does not pull the direction to the zenith. Real ambient noise is close to diffuse, plus discrete sources.
 - **Background-map subtraction (`--bg`) is off by default:** the windows the detector calls drone-free still contain the faint drone, so its direction gets subtracted. Keep it for steady noise sources (a road, a generator) once real recordings show they matter.
 - **First real test (UaVirBASE, 32 hover positions, 3.4 m array of 8 shotgun mics):** median direction error 7.7°, 90 % 12.3°, 94 % of 1 s blocks within 20°, with each mic pair weighted by the mics' pointing directions (without it: 9.9° / 51° / 73 %). See `dataset/uavirbase/readme.md`.
+- **Western Sydney (24 mics, 1.3 m 3-D array, DJI Air 3, GPS truth):** median direction error 2.5° within 40 m and 6.4° at 40–80 m; beyond ~80 m the drone is lost. See `dataset/wsu/readme.md`.
 - The table above is generated and noise-free in geometry: no wind on the array, no reflections other than the ground, perfect mic positions. Real recordings (DDL, Western Sydney, own UMA-8 flights) are the real test.
 
 ## Analysis, tests, utilities
@@ -129,9 +145,12 @@ On generated passes (`ana_loc_on_synth.py`: mavic ×2, mini, m300 and fpv passin
 | File | Role |
 |---|---|
 | `test_gen_physics.py` | The generator against closed-form results: Gutin rotor noise, rotating-monopole thickness noise, Doppler, spreading, and the ISO 9613 absorption table. |
-| `test_separation.py` | Checks the generator/detector rule. |
+| `test_separation.py` | Checks the generator / hardware-model / detector rule. |
+| `test_gen_regression.py` | The split generator reproduces the outputs recorded before the split (`test_data/gen_reference.npz`); `--record` after an intended physics change. |
+| `test_gen_config.py` | Config loading, errors on unknown keys and wrong types, overrides, `run()` = `simulate()`, resolved-config round trip. |
 | `ana_gen_fit_hf.py` | Fits the high-order harmonics (above 2 kHz: roll-off, azimuth wander, level bursts) per drone on the Salford hovers → `gen_fig/hf_fit.json` |
 | `ana_loc_uavirbase.py` | Locator direction finding on UaVirBASE (real, labelled): per-file and overall errors, signed errors per bearing and geometry → `loc_fig/uavirbase.*`; `--rotation Front` for 32 files |
+| `ana_loc_wsu.py` | Locator on the Western Sydney 24-mic recordings vs the drone GPS log: aligns the 4 recorders, fits the array pose, errors by slant range → `loc_fig/WSU_*` |
 | `ana_loc_on_synth.py` | Locator on generated UMA-8 passes at several SNRs, diffuse vs common noise → `gen_fig/loc_on_synth.json/.png` |
 | `util_rec_uma8.py` | Records the UMA-8 (8 raw channels, 48 kHz, 24 bit) with a metadata JSON (site, GPS, array heading, drone, notes); level meter, clipping and silent-channel warnings |
 | `util_uavirbase_flatten.py` | Renames the UaVirBASE download (`<folder>/output.wav`, `label.json`) to `dataset/uavirbase/uavirbase_<folder>.wav/.json`; `--dry-run` |

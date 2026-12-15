@@ -29,8 +29,10 @@ Things only you can do: hardware, recordings, downloads, purchases and decisions
 - [ ] Put the recordings in `dataset/own/<date>_<site>/`, with a short notes file (drone model, weather, wind).
 
 ## Datasets
+- [x] **DDL:** extract `dataset/DDL-surrey/MLSP_2022_Real_Data.zip` (done 2026-12-14; the zip can be deleted to free 12.6 GB) (12.6 GB) into `dataset/DDL-surrey/` — Claude cannot open a zip this large from here.
+- [x] **Western Sydney test_1 (Oct 11, flight 5)** (done 2026-12-14; README not needed after all): device 1 is in `dataset/wsu/`. Also get devices 2–4 (`*_device_2..4_nosync*.wav`), the flight-log CSV, `alignment_params.json` and the README (it says which mic is on which device) for the same session.
 - [ ] **UaVirBASE:** run `python python\util_uavirbase_flatten.py --dry-run`, then without `--dry-run` (renames to `uavirbase_<folder>.wav/.json`, removes the empty folders). The audio is git-ignored; the labels stay in git.
-- [ ] **Western Sydney:** run `python python\util_wsu_download.py --list` again in a day or two. If it still returns 403, email j.rodrigueznino@westernsydney.edu.au and ask for a mirror.
+- [ ] **Western Sydney, more sessions (optional):** the training sessions (Nov 25, Mar 18) would add 50 min of flights; run `python python\util_wsu_download.py --list` again in a day or two. If it still returns 403, email j.rodrigueznino@westernsydney.edu.au and ask for a mirror.
 - [ ] **DDL (Zenodo 6459183):** download the real recordings (12.6 GB) into `dataset/ddl/`. Claude will add the script and readme.
 - [ ] Keep the ESC-50 clone in `dataset/esc50/ESC-50` (not in git).
 
