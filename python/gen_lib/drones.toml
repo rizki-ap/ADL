@@ -21,6 +21,7 @@ harm_hf_roll = -6.0
 harm_hf_jitter = 0.05
 harm_hf_mod = 0.4
 load_mod = 0.6
+inplane = 0.2   # v1.6 (low-order only): fitted on whole Salford flyovers down to 4 deg (band level + visible tones)
 note = "DJI Mini 3 Pro class: 249 g, 6 in propellers (fitted to Salford 3p hovers)"
 
 [mavic]
@@ -40,7 +41,76 @@ harm_hf_roll = -6.0
 harm_hf_jitter = 0.05
 harm_hf_mod = 0.4
 load_mod = 0.6
+inplane = 0.2   # borrowed from mini (v1.6)
 note = "DJI Mavic class: 0.9 kg, 9.4 in propellers (loading borrowed from mini, not fitted)"
+
+[air3]
+# DJI Air 3 (Western Sydney dataset). Not fitted: geometry estimated (8.7 in propellers, 720 g);
+# harmonic shape fitted on the WSU flight (ana_gen_vs_wsu, near blocks). ct set so the hover BPF matches the WSU recording (~165 Hz).
+mass = 0.72
+n_rotors = 4
+arm = 0.15
+radius = 0.111
+blades = 2
+chord = 0.016
+ct = 0.0115
+cda = 0.012
+harm_amp = 0.236
+harm_slope = 1.61
+harm_lo_cut = 4.5
+rpm_spread = 0.034
+turbulence = 0.022
+harm_hf_roll = -1.0
+harm_hf_jitter = 0.05
+harm_hf_mod = 0.4
+load_mod = 0.6
+inplane = 0.4   # v1.6: no low-angle data (WSU >= 30 deg); middle of the Salford/DDL fits
+note = "DJI Air 3 class: 0.72 kg, ~8.7 in propellers (geometry estimated; harmonics fitted on the Western Sydney flight)"
+
+[mini2]
+# DJI Mini 2 (DDL Surrey dataset). Geometry estimated (249 g, ~4.7 in propellers); ct set so the
+# hover BPF matches DDL (~345 Hz). Loading borrowed from mini (Salford Mini 3 Pro); DDL cannot
+# fit it (the Mini 2 is within a few dB of the DDL background beyond 15 m).
+mass = 0.249
+n_rotors = 4
+arm = 0.107
+radius = 0.06
+blades = 2
+chord = 0.01
+ct = 0.01042
+cda = 0.008
+harm_amp = 0.121
+harm_slope = 1.51
+rpm_spread = 0.034
+turbulence = 0.022
+harm_hf_roll = -6.0
+harm_hf_jitter = 0.05
+harm_hf_mod = 0.4
+load_mod = 0.6
+inplane = 0.2   # borrowed from mini (v1.6)
+note = "DJI Mini 2 class: 249 g, ~4.7 in propellers (geometry estimated; loading borrowed from mini)"
+
+[phantom4]
+# DJI Phantom 4 Pro (DDL Surrey dataset). Geometry estimated (1.375 kg, 9.45 in propellers, 350 mm
+# diagonal); ct set so the hover BPF matches DDL (~176 Hz). Loading borrowed from h520e; inplane fitted on DDL.
+mass = 1.375
+n_rotors = 4
+arm = 0.175
+radius = 0.12
+blades = 2
+chord = 0.02
+ct = 0.01382
+cda = 0.02
+harm_amp = 0.067
+harm_slope = 1.19
+rpm_spread = 0.027
+turbulence = 0.0098
+harm_hf_roll = 6.0
+harm_hf_jitter = 0.35
+harm_hf_mod = 0.4
+load_mod = 0.2
+inplane = 0.2   # v1.6: DDL tones to 250 m fit 0.15-0.3 (ana_gen_vs_ddl)
+note = "DJI Phantom 4 Pro class: 1.375 kg, 9.45 in propellers (geometry estimated; loading borrowed from h520e)"
 
 [fpv]
 # ct from Salford Fp 15 m/s flyover tones; loading = mean of fitted drones
@@ -52,6 +122,7 @@ blades = 3
 chord = 0.014
 ct = 0.0258
 cda = 0.01
+inplane = 0.8   # v1.6 (low-order only): fitted on whole Salford flyovers down to 4 deg (band level + visible tones)
 note = "DJI FPV / 5 in racing class: 0.8 kg, 3-blade 5 in propellers (ct from the Salford Fp 15 m/s flyover tones, BPF ~525 Hz overhead; loading not fitted: mean of others)"
 
 [h520e]
@@ -72,6 +143,7 @@ harm_hf_roll = 6.0
 harm_hf_jitter = 0.35
 harm_hf_mod = 0.4
 load_mod = 0.2
+inplane = 0.6   # v1.6 (low-order only): fitted on whole Salford flyovers down to 4 deg (band level + visible tones)
 note = "Yuneec H520E class: 1.63 kg (1.98 kg with payload), hexacopter, 0.24 m propellers (fitted to Salford Yn hover)"
 
 [m300]
@@ -94,4 +166,5 @@ harm_hf_roll = 3.0
 harm_hf_jitter = 0.35
 harm_hf_mod = 0.0
 turb_fwd = 4.0
+inplane = 0.4   # v1.6 (low-order only): fitted on whole Salford flyovers down to 4 deg (band level + visible tones)
 note = "DJI Matrice 300 RTK class: 6.3 kg, 21 in propellers (fitted to Salford M3 hover)"

@@ -1,0 +1,272 @@
+{
+ "threshold": 0.9586252886635407,
+ "fa_target": 0.01,
+ "false_alarms": {
+  "DADS no-drone": 0.03282275711159737,
+  "ESC-50": 0.0,
+  "synthetic": 0.0
+ },
+ "detection_by_snr": {
+  "-16|synthetic": 0.0,
+  "-16|real": 0.12167300380228137,
+  "-12|synthetic": 0.0012674271229404308,
+  "-12|real": 0.20405576679340937,
+  "-8|synthetic": 0.021546261089987327,
+  "-8|real": 0.22813688212927757,
+  "-4|synthetic": 0.1394169835234474,
+  "-4|real": 0.33840304182509506,
+  "0|synthetic": 0.27629911280101394,
+  "0|real": 0.3865652724968314,
+  "4|synthetic": 0.3840304182509506,
+  "4|real": 0.46261089987325726,
+  "10|synthetic": 0.49936628643852976,
+  "10|real": 0.49809885931558934
+ },
+ "features": [
+  "score",
+  "log_f0",
+  "f0_jitter",
+  "f0_slope",
+  "persist_min",
+  "persist_cv",
+  "n_harm_sig",
+  "odd_even",
+  "core_frac",
+  "sub_ratio",
+  "k_centroid",
+  "harm1",
+  "harm2",
+  "harm3",
+  "harm4",
+  "harm5",
+  "harm6",
+  "harm7",
+  "harm8",
+  "hum_dist",
+  "score_fast",
+  "fast_gain"
+ ],
+ "esc50_classes": {
+  "dog": [
+   0,
+   40
+  ],
+  "chirping_birds": [
+   0,
+   40
+  ],
+  "vacuum_cleaner": [
+   0,
+   40
+  ],
+  "thunderstorm": [
+   0,
+   40
+  ],
+  "door_wood_knock": [
+   0,
+   40
+  ],
+  "can_opening": [
+   0,
+   40
+  ],
+  "crow": [
+   0,
+   40
+  ],
+  "clapping": [
+   0,
+   40
+  ],
+  "fireworks": [
+   0,
+   40
+  ],
+  "chainsaw": [
+   0,
+   40
+  ],
+  "airplane": [
+   0,
+   40
+  ],
+  "mouse_click": [
+   0,
+   40
+  ],
+  "pouring_water": [
+   0,
+   40
+  ],
+  "train": [
+   0,
+   40
+  ],
+  "sheep": [
+   0,
+   40
+  ],
+  "water_drops": [
+   0,
+   40
+  ],
+  "church_bells": [
+   0,
+   40
+  ],
+  "clock_alarm": [
+   0,
+   40
+  ],
+  "keyboard_typing": [
+   0,
+   40
+  ],
+  "wind": [
+   0,
+   40
+  ],
+  "footsteps": [
+   0,
+   40
+  ],
+  "frog": [
+   0,
+   40
+  ],
+  "cow": [
+   0,
+   40
+  ],
+  "brushing_teeth": [
+   0,
+   40
+  ],
+  "car_horn": [
+   0,
+   40
+  ],
+  "crackling_fire": [
+   0,
+   40
+  ],
+  "helicopter": [
+   0,
+   40
+  ],
+  "drinking_sipping": [
+   0,
+   40
+  ],
+  "rain": [
+   0,
+   40
+  ],
+  "insects": [
+   0,
+   40
+  ],
+  "laughing": [
+   0,
+   40
+  ],
+  "hen": [
+   0,
+   40
+  ],
+  "engine": [
+   0,
+   40
+  ],
+  "breathing": [
+   0,
+   40
+  ],
+  "crying_baby": [
+   0,
+   40
+  ],
+  "hand_saw": [
+   0,
+   40
+  ],
+  "coughing": [
+   0,
+   40
+  ],
+  "glass_breaking": [
+   0,
+   40
+  ],
+  "snoring": [
+   0,
+   40
+  ],
+  "toilet_flush": [
+   0,
+   40
+  ],
+  "pig": [
+   0,
+   40
+  ],
+  "washing_machine": [
+   0,
+   40
+  ],
+  "clock_tick": [
+   0,
+   40
+  ],
+  "sneezing": [
+   0,
+   40
+  ],
+  "rooster": [
+   0,
+   40
+  ],
+  "sea_waves": [
+   0,
+   40
+  ],
+  "siren": [
+   0,
+   40
+  ],
+  "cat": [
+   0,
+   40
+  ],
+  "door_wood_creaks": [
+   0,
+   40
+  ],
+  "crickets": [
+   0,
+   40
+  ]
+ },
+ "as_recorded": {
+  "Salford": 0.47058823529411764,
+  "DADS drone": 0.6647619047619048,
+  "UaVirBASE": 0.4791666666666667,
+  "WSU": 0.23846153846153847,
+  "DDL": 0.513801987486198
+ },
+ "ddl_by_range": {
+  "PRO4|0-30": 0.9856801909307876,
+  "PRO4|30-60": 0.9771986970684039,
+  "PRO4|60-100": 0.963302752293578,
+  "PRO4|100-130": 0.950381679389313,
+  "PRO4|130-160": 0.6944444444444444,
+  "PRO4|160-210": 0.27702702702702703,
+  "PRO4|210-260": 0.0,
+  "MINI|0-30": 0.8561643835616438,
+  "MINI|30-60": 0.3333333333333333,
+  "MINI|60-100": 0.0702576112412178,
+  "MINI|100-130": 0.06666666666666667,
+  "MINI|130-160": 0.0
+ }
+}

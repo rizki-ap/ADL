@@ -33,6 +33,8 @@ class SourceParams:
     load_mod: float
     turbulence: float           # effective rms (forward-flight factor applied)
     turb_fwd: float
+    harm_lo_cut: float = 0.0
+    inplane: float = 0.0
 
 
 def source_params(spec, opt, speed):
@@ -41,7 +43,8 @@ def source_params(spec, opt, speed):
     tf = pick("turb_fwd")
     turb *= 1.0 + (tf - 1.0) * min(speed / 15.0, 1.0)
     return SourceParams(pick("harm_amp"), pick("harm_slope"), pick("harm_hf_roll"), pick("harm_hf_jitter"),
-                        pick("harm_hf_mod"), pick("load_mod"), turb, tf)
+                        pick("harm_hf_mod"), pick("load_mod"), turb, tf, pick("harm_lo_cut"),
+                        pick("inplane"))
 
 
 @dataclass
@@ -50,6 +53,7 @@ class Distortion:
     x: np.ndarray = None        # azimuth grid (rad)
     lo: np.ndarray = None       # harmonics 1 .. 8 B (seen by the hover fit)
     hi: np.ndarray = None       # harmonics above (roll-off applied)
+    ip: np.ndarray = None       # low-order part (blade-pass harmonics 1 .. inplane_kbpf) that gets the in-plane share
 
 
 def periodic_distortion(spec, opt, sp):
@@ -58,12 +62,16 @@ def periodic_distortion(spec, opt, sp):
     x = np.linspace(-np.pi, np.pi, 8192, endpoint=False)
     kk = np.arange(1, opt.harm_kmax + 1)
     ak = sp.harm_amp * kk.astype(float) ** -sp.harm_slope
+    if sp.harm_lo_cut:
+        ak /= 1.0 + (sp.harm_lo_cut / kk) ** 2
     ksplit = 8 * spec.blades                      # the hover fit sees blade harmonics 1..8
     hi = kk > ksplit
     ak[hi] *= (kk[hi] / ksplit) ** (-sp.harm_hf_roll / 20.0 / np.log10(2.0))
     lo_y = -(ak[~hi, None] * np.cos(kk[~hi, None] * x[None, :])).sum(0)
     hi_y = -(ak[hi, None] * np.cos(kk[hi, None] * x[None, :])).sum(0)
-    return Distortion(x, lo_y, hi_y)
+    low = kk <= opt.inplane_kbpf * spec.blades
+    ip_y = -(ak[low, None] * np.cos(kk[low, None] * x[None, :])).sum(0) if sp.inplane else None
+    return Distortion(x, lo_y, hi_y, ip_y)
 
 
 def load_mod_common(rng, n, fsr, opt, sp):
@@ -81,8 +89,8 @@ def load_envelope(rng, n, fsr, opt, sp, m_common):
 
 
 def blade_unsteady(rng, n, fsr, opt, sp, dist, dpsi, env):
-    """Turbulence (x env) and periodic distortion of one blade. Random draws in order:
-    turbulence, self-noise, high-order wander, high-order bursts."""
+    """Turbulence (x env), periodic distortion, and its low-order part (for the in-plane share) of one
+    blade. Random draws in order: turbulence, self-noise, high-order wander, high-order bursts."""
     turb = _lowpass_noise(rng, n, fsr, opt.turb_band[0], opt.turb_band[1], sp.turbulence)
     turb = (turb + _lowpass_noise(rng, n, fsr, opt.self_band[0], opt.self_band[1], opt.selfnoise)) * env
     d = np.interp(dpsi, dist.x, dist.lo, period=2 * np.pi) if dist.lo is not None else 0.0
@@ -93,10 +101,11 @@ def blade_unsteady(rng, n, fsr, opt, sp, dist, dpsi, env):
         if sp.harm_hf_mod:
             dh = dh * np.exp(_lowpass_noise(rng, n, fsr, 0, opt.harm_hf_mod_band, sp.harm_hf_mod) - sp.harm_hf_mod ** 2)
         d = d + dh
-    return turb, d
+    d_ip = np.interp(dpsi, dist.x, dist.ip, period=2 * np.pi) if dist.ip is not None else 0.0
+    return turb, d, d_ip
 
 
-def station_force(spec, opt, loads, att, i, r_i, vip, dpsi, d, env, turb, tang):
+def station_force(spec, opt, loads, att, i, r_i, vip, dpsi, d, env, turb, tang, sp_inplane=0.0, d_ip=0.0):
     """Force on the fluid (n, 3) and volume of blade element i."""
     q = (vip ** 2).sum(1) / ((loads.omega * r_i) ** 2 + att.V_ip2)
     sigma = spec.arm_width / (2 * r_i)
@@ -104,5 +113,11 @@ def station_force(spec, opt, loads, att, i, r_i, vip, dpsi, d, env, turb, tang):
     # angle of attack by w'/U, so the turbulent load scales with U * w' ~ sqrt(q)
     scale = q * (1.0 - opt.arm_depth * np.exp(-0.5 * (dpsi / sigma) ** 2) + d * env) + np.sqrt(q) * turb
     force = (-loads.dT[i] * scale)[:, None] * att.ax_t() + (loads.dD[i] * scale)[:, None] * tang
+    if sp_inplane:
+        # the arm's potential field pushes the blade sideways once per pass: an in-plane share of the
+        # LOW-ORDER periodic load (blade-pass harmonics 1..inplane_kbpf), radiating toward the horizon.
+        # v1.5 applied it to the whole unsteady load (turbulence, high harmonics too), which brightened
+        # the sound near overhead; v1.6 keeps it to the low orders.
+        force = force + (sp_inplane * loads.dT[i] * q * d_ip * env)[:, None] * tang
     vol = loads.dV[i] if opt.thickness else 0.0
     return force, vol

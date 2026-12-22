@@ -1,6 +1,6 @@
 # ADL drone-sound generator: physics, checks, calibration
 
-**Version:** 1.1, 13 December 2026. Version 1.1 adds periodic blade loading, rotor rpm spread and per-drone values, all fitted to real hovers.  
+**Version:** 1.6, 18 December 2026. Version 1.1 added periodic blade loading, rotor rpm spread and per-drone values fitted to real hovers; 1.2–1.4 time fluctuation, infrasound and high-order harmonics; **1.5 checks and fits the generator at long range and low elevation** (section 3d); **1.6 keeps the in-plane share to the low-order tones** (18 Dec).  
 **Files:**
 
 - Stages (since 14 Dec 2026, see `architecture.md`): `da_gen_drone.py` + `gen_lib/drones.toml`, `da_gen_kin.py`, `da_gen_src.py`, `da_gen_prop.py`, `da_gen_array.py`, `da_gen_env.py`, run by `da_gen_scene.py`; `da_gen_physic.py` re-exports them
@@ -143,6 +143,64 @@ Fitted one after the other on grids; real / v1.3 / v1.4:
 
 The M300's tilt is still 2 dB too bright: the roll-off was fitted before the wander, and the sequence leaves it there. mavic borrows the mini's values; fpv and the DroneSpec default take the mean (+1 dB/oct, 0.25 rad, 0.27 Np).
 
+## 3d. Long range and low elevation (v1.5: `ana_gen_vs_salford_track.py`, `ana_gen_vs_wsu.py`)
+
+The detection range depends on how loud a drone is far away and low on the horizon, where the hover fits say nothing. Two real data sets cover it:
+
+| Data | Drone(s) | Range | Elevation | Calibrated |
+|---|---|---|---|---|
+| **Salford flyovers, whole track** (20–30 s files, 10 m height, 15 m/s, ground-plate mic) | M300, Mini 3 Pro, FPV, H520E (14 files) | 10–150 m | 90° down to ~4° | yes (Pa) |
+| **Western Sydney test_1** (GPS log, 9 of 24 mics) | DJI Air 3 | 8–130 m | 30–90° (no low angles) | no: one offset fitted on blocks < 25 m |
+| **DDL Surrey** (labelled range and altitude per 0.1 s clip, 8 mics; `util_ddl_index.py`) | DJI Mini 2, Phantom 4 Pro | 8–150 m (Mini 2), 8–250 m (Phantom 4) | 69° down to 7° (30 m altitude) | no: one offset per drone fitted at 15–35 m |
+
+Both scripts compare blade-pass harmonics (power above the local floor, same estimator on real and generated) and band levels; tones hidden in the floor are scored as "visible or not" for both, so the comparison is not biased toward loud real blocks.
+
+**What v1.4 got wrong:**
+- **Low elevation:** tones and band level faded too fast toward the horizon. Along the Salford tracks the real band level at 3–25° was 1.6 dB higher on average (FPV +4.6 dB, M300 +3.2 dB), and the real tones stayed visible more often (FPV 68 % vs 28 % of harmonics at 6–12°). Cause: limit 2, the unsteady loading acted along the rotor axis only.
+- **Air 3 (WSU):** the first blade-pass tone 12 dB too strong, and 2.5–5 kHz 5–9 dB too bright (loading borrowed from the Mini).
+- **Range decay itself is right:** with the hidden-tone scoring, the WSU tones are not quieter than generated out to 130 m; the propagation (spreading, ISO 9613 absorption, ground) needs no change.
+
+**New in v1.5:**
+- **`inplane`** (per drone, `Options.inplane`): an in-plane share of the unsteady blade load (inflow-angle tilt of the unsteady lift, sideways push from the arm's potential field). It radiates toward the horizon and changes almost nothing overhead, so the hover fits stay valid. At 60 m and 0.6: +2 dB at 45°, +3–4 dB at 30°, +6–8 dB at 15°.
+- **`harm_lo_cut`**: low-order roll-in of the periodic loading, a_k × 1/(1 + (cut/k)²); 0 (off) for the Salford presets.
+- **Preset `air3`** (DJI Air 3): C_T from its hover tone (165 Hz), harmonic shape fitted on the WSU blocks < 25 m (harm_amp 0.236, slope 1.61, lo_cut 4.5, hf_roll −1).
+
+Fitted `inplane` (v1.5, whole unsteady load): Mini 0.1, M300 0.15, H520E 0.4, FPV 0.7 (Salford tracks); Phantom 4 Pro 0.15 (DDL, to 7°); Air 3 0.5 (WSU, only ≥ 30°, weakly constrained); Mavic and Mini 2 0.1 (borrowed from the Mini). v1.6 values below.
+
+| Check | v1.4 | v1.5 |
+|---|---|---|
+| Salford tracks, band level real − generated at 3–25°, rms (mean) | 2.3 dB (+1.6) | **1.3 dB (+0.3)** |
+| Salford tracks, same at 25–90° | 2.0 dB | 0.7 dB |
+| WSU Air 3, 1/3 octaves 300 Hz–5 kHz where the drone is ≥ 6 dB above background | −0.2 … −8.8 dB | −0.6 … −3.5 dB |
+| WSU Air 3, harmonic shape (blocks < 25 m, rms around the mean) | 4.0 dB | 3.2 dB |
+| Realism classifier on Salford flyovers near their peak (`ana_gen_realism.py`, AUC; 0.5 = indistinguishable) | 0.994 | 0.998 |
+
+**DDL check (`ana_gen_vs_ddl.py`, after v1.5):** new presets `mini2` and `phantom4` (geometry estimated, C_T from the DDL hover tones: 345 / 176 Hz; loading borrowed from `mini` / `h520e`). The generated drone hovers at each range bin; the real one flies circles and radials at 30 m.
+- **Phantom 4 Pro:** the share of visible harmonics follows the real one from 69° down to 7° (250 m) once `inplane` is 0.15; the borrowed 0.4 gave twice the visible tones beyond 65 m (0.42 vs 0.20). Between 65 and 130 m the generator still shows more tones (0.32 vs 0.20), probably because it hovers while the real drone moves.
+- **Mini 2:** too close to the DDL background beyond 15 m to fit anything (real tones visible in 3–24 % of cases); within that, no sign that the generator is too quiet at low elevation.
+- So the in-plane share is drone-dependent, 0.1–0.4 for the Salford and DDL quadcopters and hexacopter (FPV 0.7). No data set shows the generator too quiet at low elevation any more.
+
+**v1.6 (18 Dec):** `inplane` now applies only to the low-order periodic load, blade-pass harmonics 1–4 (`Options.inplane_kbpf`), the part the arm's potential field produces. Turbulence and the high harmonics stay axial. Near overhead this removes the v1.5 brightening (FPV: no change below 250 Hz or at 4 kHz any more, +1.4–2.3 dB at 500 Hz–2 kHz from its tones).
+
+Refitted on the Salford tracks (band level and visible tones at 6–25°): Mini 0.2, M300 0.4, H520E 0.6, FPV 0.8. Phantom 4 Pro 0.2 (DDL: 0.15–0.3 fit). Mavic and Mini 2 0.2 (borrowed). Air 3 0.4 (no low-angle data).
+
+| Salford tracks, band level real − generated, rms (mean) | v1.4 | v1.5 | v1.6 |
+|---|---|---|---|
+| 3–25° | 2.3 dB (+1.6) | 1.3 dB (+0.3) | **1.3 dB (+0.6)** |
+| 25–90° | 2.0 dB | 0.7 dB | 1.0 dB |
+
+**Realism after v1.5** (run 18 Dec): the real-vs-generated classifier separates them slightly better (AUC 0.994 → 0.998). The giveaway is the same spectral tilt as before, a little stronger:
+- the real flyovers have more energy below ~400 Hz (mel band 6: real 1.21, generated 0.17; v1.4 0.40);
+- the generated ones have more at 3–5 kHz (mel 34–37: generated ~0.8 higher than real; v1.4 ~0.5).
+
+`inplane` scales the whole unsteady load, including the broadband turbulence and the high harmonics. Near the peak it adds 0.2–0.6 dB at all frequencies (FPV with 0.7: +1 dB below 250 Hz, +1.6–2.4 dB from 500 Hz to 4 kHz).
+
+**Still open:**
+- **Spectral tilt near overhead** (older than v1.5): against the real flyovers at closest approach the generator lacks energy at 63–125 Hz (−11 to −24 dB for Mini, FPV, H520E; part of it is wind and background in the real files) and is off by ±5 dB at 4 kHz (Mini too loud, the others too quiet). `ana_gen_vs_salford.py`.
+- **Vertical climb and descent:** in the WSU climb at 6 m/s the real tones smear into a broad hump at 150–400 Hz (up to 20 dB above the generated level there). The rotor model ignores the climb rate and the controller's rpm activity in a climb.
+- **FPV tones at range:** with `inplane` 0.7 its band level matches, but its tones are too clean (visible 96 % vs 67 % at 6–12°).
+- Each fit rests on one site and one day; the DDL array height is not published (1.5 m assumed).
+
 ## 4. Independent check: real flyovers (`ana_gen_vs_salford.py`)
 
 The Salford flyovers were recreated: same drone, 10 m height, 15 m/s, ground-plate microphone. Nothing in version 1.1 was fitted to these flyovers.
@@ -249,7 +307,7 @@ Turbulent wind pressure on the microphone / ground plate. Spectrum (1 + (f/2 Hz)
 ## 7. Limits
 
 1. **Fitted values:** six per drone, fitted on 1–3 hovers on one day at one site; fpv's `ct` and m300's `turb_fwd` from one flyover set each. Other propellers, payloads or wind will differ. Mavic and the fpv loading are not fitted.
-2. **Loading is mostly axial:** periodic loading is applied the same way to thrust and drag, so tones fade at shallow angles more than in real recordings.
+2. **In-plane loading is one number per drone** (`inplane`, v1.5, section 3d): it is fitted on band levels along the Salford tracks, not derived from the blade aerodynamics. Before v1.5 the unsteady loading was axial only and the tones faded too fast toward the horizon.
 3. **No motor tones:** no electromagnetic tones and no motor or gearbox noise.
 4. **Time fluctuation is fitted on hovers only** (`load_mod`, 1–3 recordings per drone, no-wind day). Atmospheric scintillation over long paths is not modelled; at 10 m it is small, at 100 m+ it is not.
 5. **Quadrupole noise is neglected,** which is fine at tip Mach numbers of 0.14–0.27.
@@ -266,6 +324,6 @@ Turbulent wind pressure on the microphone / ground plate. Spectrum (1 + (f/2 Hz)
 2. ~~Background infrasound~~ (v1.3: `--infra-db`, matched background in the realism test).
 3. ~~Tone width and the 470–580 Hz band~~ (v1.3: fpv `ct`, m300 `turb_fwd`).
 4. ~~High-frequency fluctuation~~ (v1.4: `harm_hf_*`). **Forward-flight tilt** remains the main give-away: real flyovers have ~1 dB more at 50–110 Hz and 300–400 Hz and ~0.6 dB less at 3 kHz than the hover-fitted model. Candidates: in-plane loading (item 5), blade-to-blade mismatch (shaft-rate tones; not clearly visible in the hovers), forward-flight harmonic slope.
-5. **In-plane periodic loading and motor tones:** keep the tones at low elevation. Fit them on the off-axis hover microphones (M1, M9).
+5. ~~In-plane periodic loading~~ (v1.5: `inplane`, fitted on the Salford tracks down to 4°). Still open: motor tones; climb and descent (WSU); FPV tones too clean at range.
 6. **Repeat the scoreboard:** realism AUC, Pd vs SNR on generated drones, and octave levels. Only then use generated audio in training, with a held-out real test set.
 7. **Stage 3, `da_gen_apply_adc.py`:** microphone response, PDM output and FPGA test vectors.

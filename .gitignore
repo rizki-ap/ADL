@@ -47,3 +47,7 @@ dataset/uavirbase/2024*/
 # DDL Surrey (CC BY 4.0, 12.6 GB zip + extracted clips)
 dataset/DDL-surrey/*.zip
 dataset/DDL-surrey/real_data/
+
+# DDL derived data (util_ddl_index.py): keep only the session summary
+dataset/DDL-surrey/derived/*
+!dataset/DDL-surrey/derived/ddl_sessions.json

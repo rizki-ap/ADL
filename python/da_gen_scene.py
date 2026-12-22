@@ -54,6 +54,7 @@ class Options:
     harm_amp: float = None      # periodic loading amplitude; None = the drone preset's fitted value
     harm_slope: float = None    # its decay with harmonic order k; None = preset
     harm_kmax: int = 80         # highest loading harmonic (k * shaft frequency)
+    inplane_kbpf: int = 4       # in-plane share applies to blade-pass harmonics 1..inplane_kbpf (v1.6)
     rpm_spread: float = None    # static rpm spread between rotors; None = preset
     turbulence: float = None    # rms random loading per blade, low band; None = the preset's fitted value
     turb_band: tuple = (20.0, 600.0)   # Hz, band of the turbulence loading
@@ -61,6 +62,8 @@ class Options:
     selfnoise: float = 0.0      # rms loading fluctuation per blade, high band (trailing-edge / vortex shedding proxy)
     self_band: tuple = (600.0, 6000.0)
     # high-order loading harmonics (v1.4), above the 8 blade harmonics the hover fit sees:
+    harm_lo_cut: float = None     # low-order roll-in of the loading harmonics (None = preset, v1.5)
+    inplane: float = None         # in-plane share of the unsteady blade load (None = preset, v1.5)
     harm_hf_roll: float = None    # extra roll-off, dB per octave above the split (None = preset)
     harm_hf_jitter: float = None  # rad rms azimuth wander of that part, per blade (turbulent wake wander):
                                   # harmonic k keeps exp(-k^2 jitter^2 / 2) of its power as a tone, the rest
@@ -125,10 +128,11 @@ def simulate(spec, path, mics, duration, air=None, opt=None, t_start=0.0, progre
     sp = src.source_params(spec, opt, path.speed)
     dist = src.periodic_distortion(spec, opt, sp)
     truth["harm_amp"], truth["harm_slope"] = sp.harm_amp, sp.harm_slope
-    truth.update({"harm_hf_roll": sp.harm_hf_roll, "harm_hf_jitter": sp.harm_hf_jitter, "harm_hf_mod": sp.harm_hf_mod})
+    truth.update({"harm_lo_cut": sp.harm_lo_cut, "harm_hf_roll": sp.harm_hf_roll, "harm_hf_jitter": sp.harm_hf_jitter, "harm_hf_mod": sp.harm_hf_mod})
     truth.update({k_: getattr(opt, k_) for k_ in ("rpm_jitter", "rpm_common", "attitude_jitter", "wander", "load_mod_common")})
     truth["load_mod"] = sp.load_mod
     truth["turb_fwd"] = sp.turb_fwd
+    truth["inplane"] = sp.inplane
     truth["turbulence"] = sp.turbulence
 
     jit = kin.rpm_jitter_rms(spec, opt)
@@ -148,10 +152,10 @@ def simulate(spec, path, mics, duration, air=None, opt=None, t_start=0.0, progre
             psi = psi_k + 2 * np.pi * b / spec.blades
             radial, tang = kin.blade_frame(att, psi, spins[k])
             dpsi = np.angle(np.exp(1j * (psi - arm_dir)))
-            turb, d = src.blade_unsteady(rng, n, fsr, opt, sp, dist, dpsi, env)
+            turb, d, d_ip = src.blade_unsteady(rng, n, fsr, opt, sp, dist, dpsi, env)
             for i, r_i in enumerate(loads.stations):
                 pos, vel, vip = kin.station_motion(att, hub, radial, r_i, dt)
-                force, vol = src.station_force(spec, opt, loads, att, i, r_i, vip, dpsi, d, env, turb, tang)
+                force, vol = src.station_force(spec, opt, loads, att, i, r_i, vip, dpsi, d, env, turb, tang, sp.inplane, d_ip)
                 for m in range(n_m):
                     g = prop.observe(tau, pos, vel, force, vol, mics[m], c, rho, t_grid)
                     for key, val in zip(("G1", "G2", "G3"), g):

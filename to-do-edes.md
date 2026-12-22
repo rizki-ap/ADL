@@ -31,9 +31,12 @@ Things only you can do: hardware, recordings, downloads, purchases and decisions
 ## Datasets
 - [x] **DDL:** extract `dataset/DDL-surrey/MLSP_2022_Real_Data.zip` (done 2026-12-14; the zip can be deleted to free 12.6 GB) (12.6 GB) into `dataset/DDL-surrey/` — Claude cannot open a zip this large from here.
 - [x] **Western Sydney test_1 (Oct 11, flight 5)** (done 2026-12-14; README not needed after all): device 1 is in `dataset/wsu/`. Also get devices 2–4 (`*_device_2..4_nosync*.wav`), the flight-log CSV, `alignment_params.json` and the README (it says which mic is on which device) for the same session.
-- [ ] **UaVirBASE:** run `python python\util_uavirbase_flatten.py --dry-run`, then without `--dry-run` (renames to `uavirbase_<folder>.wav/.json`, removes the empty folders). The audio is git-ignored; the labels stay in git.
+- [x] **UaVirBASE** (done 2026-12-14): run `python python\util_uavirbase_flatten.py --dry-run`, then without `--dry-run` (renames to `uavirbase_<folder>.wav/.json`, removes the empty folders). The audio is git-ignored; the labels stay in git.
 - [ ] **Western Sydney, more sessions (optional):** the training sessions (Nov 25, Mar 18) would add 50 min of flights; run `python python\util_wsu_download.py --list` again in a day or two. If it still returns 403, email j.rodrigueznino@westernsydney.edu.au and ask for a mirror.
-- [ ] **DDL (Zenodo 6459183):** download the real recordings (12.6 GB) into `dataset/ddl/`. Claude will add the script and readme.
+- [x] **DDL (Zenodo 6459183):** downloaded and extracted to `dataset/DDL-surrey/real_data/`; indexed with `util_ddl_index.py` (done 2026-12-17).
+- [ ] **Listen to 6 DADS "no-drone" clips** in `dataset/DADS/dev/`: `DADS_0_01_0005_9s.wav`, `DADS_0_01_0115_11s.wav`, `DADS_0_01_0163_15s.wav`, `DADS_0_01_0021_9s.wav`, `DADS_0_01_0061_16s.wav`, `DADS_0_01_0679_16s.wav`. They hold steady harmonic lines and set the narrowband detector's false-alarm threshold. Is there a drone in any of them (mislabelled), or a motor / generator / car? Tell Claude which.
+- [ ] *(optional, replaced by site learning)* **Long recordings that start drone-free** and then have a drone appear (any place, phone or UMA-8): they test the first-minute learning on more real backgrounds. Not needed for a threshold any more: the detector learns each site at start-up.
+- [ ] **DDL array geometry:** email the authors (S. Safavi / W. Wang, University of Surrey; paper `publication/pdf/ozkan_MLSP_2025.pdf`) and ask for the 8 microphone coordinates in the box (x, y, z in cm), which channel is which, the box's orientation relative to bearing 0°, the array height, and whether the two noise-only sessions can be shared. Put the answer in `dataset/DDL-surrey/readme.md` or send it to Claude; Claude writes `device/mics/ddl.json` and tests the locator to 250 m.
 - [ ] Keep the ESC-50 clone in `dataset/esc50/ESC-50` (not in git).
 
 ## Long-range array hardware

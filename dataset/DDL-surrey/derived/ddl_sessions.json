@@ -1,0 +1,1086 @@
+{
+ "note": "DDL real_data, indexed by util_ddl_index.py",
+ "clips": 62092,
+ "sessions": {
+  "290321-T004": {
+   "clips": 4018,
+   "unparsed": 0,
+   "runs": 2,
+   "longest_run_s": 200.9,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    22,
+    93
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    288.6,
+    288.6
+   ],
+   "elevation_deg_if_range_is_slant": [
+    18.819063368987944,
+    89.81517554587852
+   ],
+   "fs_in": 96000
+  },
+  "290321-T005": {
+   "clips": 4079,
+   "unparsed": 11,
+   "runs": 2,
+   "longest_run_s": 407.8,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    1,
+    93
+   ],
+   "altitude_m": [
+    0,
+    32
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    288.6,
+    288.6
+   ],
+   "elevation_deg_if_range_is_slant": [
+    0.0,
+    89.81517554587852
+   ],
+   "fs_in": 96000
+  },
+  "290321-T006": {
+   "clips": 4700,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 470.0,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    50,
+    82
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    288.6,
+    288.6
+   ],
+   "elevation_deg_if_range_is_slant": [
+    21.738460791520488,
+    38.31613447366574
+   ],
+   "fs_in": 96000
+  },
+  "290321-T007": {
+   "clips": 4850,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 485.0,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    63,
+    107
+   ],
+   "altitude_m": [
+    29,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    288.4,
+    288.4
+   ],
+   "elevation_deg_if_range_is_slant": [
+    16.282517416677557,
+    28.971532223711296
+   ],
+   "fs_in": 96000
+  },
+  "290321-T008": {
+   "clips": 4239,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 423.90000000000003,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    85,
+    149
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    288.4,
+    288.4
+   ],
+   "elevation_deg_if_range_is_slant": [
+    11.615463001988111,
+    21.389483326184934
+   ],
+   "fs_in": 96000
+  },
+  "310321-T003": {
+   "clips": 3149,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 314.90000000000003,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    23,
+    27
+   ],
+   "altitude_m": [
+    29,
+    30
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    89.80242912958329,
+    89.8090147756403
+   ],
+   "fs_in": 96000
+  },
+  "310321-T004": {
+   "clips": 820,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 82.0,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    50,
+    51
+   ],
+   "altitude_m": [
+    31,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    37.43371060972581,
+    38.31613447366574
+   ],
+   "fs_in": 96000
+  },
+  "310321-T006": {
+   "clips": 1900,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 190.0,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    48,
+    52
+   ],
+   "altitude_m": [
+    31,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    36.59493095557087,
+    40.2281847280611
+   ],
+   "fs_in": 96000
+  },
+  "310321-T007": {
+   "clips": 3799,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 379.90000000000003,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    99,
+    102
+   ],
+   "altitude_m": [
+    30,
+    30
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    17.1046351766438,
+    17.63970139423604
+   ],
+   "fs_in": 96000
+  },
+  "310321-T008": {
+   "clips": 3620,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 362.0,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    71,
+    79
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    22.93025888046294,
+    25.88840393175934
+   ],
+   "fs_in": 96000
+  },
+  "310321-T009": {
+   "clips": 670,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 67.0,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    35,
+    53
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    354,
+    356
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    34.474384609838,
+    62.33955010069914
+   ],
+   "fs_in": 96000
+  },
+  "310321-T010": {
+   "clips": 579,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 57.900000000000006,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    23,
+    23
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    350,
+    352
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    89.8090147756403,
+    89.81517554587852
+   ],
+   "fs_in": 96000
+  },
+  "310321-T011": {
+   "clips": 3679,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 367.90000000000003,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    50,
+    54
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    33.748988595888584,
+    38.31613447366574
+   ],
+   "fs_in": 96000
+  },
+  "310321-T012": {
+   "clips": 1810,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 181.0,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    148,
+    212
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    192,
+    193
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    8.135200103101239,
+    12.090677077933732
+   ],
+   "fs_in": 96000
+  },
+  "310321-T013": {
+   "clips": 1809,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 180.9,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    198,
+    199
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    192,
+    193
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    8.670611081206912,
+    9.007610497660924
+   ],
+   "fs_in": 96000
+  },
+  "310321-T014": {
+   "clips": 1809,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 180.9,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    6,
+    249
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    17,
+    193
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    6.947956993696659,
+    89.81517554587852
+   ],
+   "fs_in": 96000
+  },
+  "310321-T015": {
+   "clips": 1210,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 121.0,
+   "drones": [
+    "PRO4"
+   ],
+   "range_m": [
+    12,
+    13
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    1,
+    2
+   ],
+   "temp_k": [
+    287.8,
+    287.8
+   ],
+   "elevation_deg_if_range_is_slant": [
+    89.8090147756403,
+    89.81517554587852
+   ],
+   "fs_in": 96000
+  },
+  "310321-T016": {
+   "clips": 279,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 27.900000000000002,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    26,
+    30
+   ],
+   "altitude_m": [
+    30,
+    30
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    89.8090147756403,
+    89.8090147756403
+   ],
+   "fs_in": 96000
+  },
+  "310321-T017": {
+   "clips": 457,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 45.7,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    27,
+    32
+   ],
+   "altitude_m": [
+    30,
+    30
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    69.63586519368219,
+    89.8090147756403
+   ],
+   "fs_in": 96000
+  },
+  "310321-T018": {
+   "clips": 450,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 45.0,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    23,
+    34
+   ],
+   "altitude_m": [
+    30,
+    30
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    61.92751306414704,
+    89.8090147756403
+   ],
+   "fs_in": 96000
+  },
+  "310321-T019": {
+   "clips": 768,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 76.80000000000001,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    49,
+    70
+   ],
+   "altitude_m": [
+    29,
+    30
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    25.376933525152303,
+    37.752001306172986
+   ],
+   "fs_in": 96000
+  },
+  "310321-T020": {
+   "clips": 568,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 56.800000000000004,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    30,
+    52
+   ],
+   "altitude_m": [
+    29,
+    30
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    35.23441798458118,
+    89.8090147756403
+   ],
+   "fs_in": 96000
+  },
+  "310321-T021": {
+   "clips": 760,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 76.0,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    36,
+    75
+   ],
+   "altitude_m": [
+    29,
+    30
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    23.07226976624465,
+    56.44269023807929
+   ],
+   "fs_in": 96000
+  },
+  "310321-T022": {
+   "clips": 407,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 40.7,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    22,
+    25
+   ],
+   "altitude_m": [
+    30,
+    30
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    89.8090147756403,
+    89.8090147756403
+   ],
+   "fs_in": 96000
+  },
+  "310321-T023": {
+   "clips": 780,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 78.0,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    48,
+    72
+   ],
+   "altitude_m": [
+    29,
+    30
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    24.624318352164074,
+    38.68218745348944
+   ],
+   "fs_in": 96000
+  },
+  "310321-T024": {
+   "clips": 897,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 89.7,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    66,
+    78
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    22.619864948040426,
+    27.03569178941229
+   ],
+   "fs_in": 96000
+  },
+  "310321-T025": {
+   "clips": 1809,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 180.9,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    93,
+    148
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    197,
+    197
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    11.940543960608789,
+    19.47122063449069
+   ],
+   "fs_in": 96000
+  },
+  "310321-T026": {
+   "clips": 1820,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 182.0,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    100,
+    150
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    197,
+    197
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    11.927081555732576,
+    18.059230490783552
+   ],
+   "fs_in": 96000
+  },
+  "310321-T027": {
+   "clips": 1209,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 120.9,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    10,
+    11
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    4,
+    19
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    89.8090147756403,
+    89.81517554587852
+   ],
+   "fs_in": 96000
+  },
+  "310321-T029": {
+   "clips": 583,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 58.300000000000004,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    38,
+    45
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    43.54221902815587,
+    54.66549820817694
+   ],
+   "fs_in": 96000
+  },
+  "310321-T030": {
+   "clips": 576,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 57.6,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    38,
+    45
+   ],
+   "altitude_m": [
+    30,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    41.810314895778596,
+    54.66549820817694
+   ],
+   "fs_in": 96000
+  },
+  "310321-T031": {
+   "clips": 1210,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 121.0,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    40,
+    41
+   ],
+   "altitude_m": [
+    30,
+    30
+   ],
+   "bearing_deg": [
+    10,
+    12
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    47.02971606825684,
+    48.590377890729144
+   ],
+   "fs_in": 96000
+  },
+  "310321-T032": {
+   "clips": 920,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 92.0,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    59,
+    88
+   ],
+   "altitude_m": [
+    30,
+    30
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    19.93227047220109,
+    30.56227535173283
+   ],
+   "fs_in": 96000
+  },
+  "310321-T033": {
+   "clips": 549,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 54.900000000000006,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    1,
+    60
+   ],
+   "altitude_m": [
+    0,
+    30
+   ],
+   "bearing_deg": [
+    8,
+    313
+   ],
+   "temp_k": [
+    286.0,
+    286.0
+   ],
+   "elevation_deg_if_range_is_slant": [
+    0.0,
+    89.8090147756403
+   ],
+   "fs_in": 96000
+  },
+  "310321-T034": {
+   "clips": 700,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 70.0,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    2,
+    77
+   ],
+   "altitude_m": [
+    9,
+    34
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    285.6,
+    285.6
+   ],
+   "elevation_deg_if_range_is_slant": [
+    23.740655396179797,
+    89.83148348734943
+   ],
+   "fs_in": 96000
+  },
+  "310321-T035": {
+   "clips": 610,
+   "unparsed": 0,
+   "runs": 1,
+   "longest_run_s": 61.0,
+   "drones": [
+    "MINI"
+   ],
+   "range_m": [
+    0,
+    5
+   ],
+   "altitude_m": [
+    1,
+    31
+   ],
+   "bearing_deg": [
+    0,
+    359
+   ],
+   "temp_k": [
+    285.6,
+    285.6
+   ],
+   "elevation_deg_if_range_is_slant": [
+    30.000000000000004,
+    89.81517554587852
+   ],
+   "fs_in": 96000
+  }
+ }
+}

@@ -41,6 +41,9 @@ class DroneSpec:
     rpm_spread: float = 0.04    # static rpm difference between rotors (rms fraction)
     rpm_jitter: float = None    # dynamic rpm fluctuation (rms fraction); None = Options.rpm_jitter
     turbulence: float = 0.012   # rms random blade-load fluctuation, 20-600 Hz (broadband noise)
+    harm_lo_cut: float = 0.0   # low-order roll-in of the periodic loading: a_k *= 1 / (1 + (cut / k)^2), k = shaft
+                               # harmonic; 0 = off (v1.5, fitted on the WSU Air 3: weak first blade-pass tone)
+    inplane: float = 0.0        # in-plane share of the unsteady blade load (x thrust share); 0 = off (v1.5)
     harm_hf_roll: float = 1.0   # high-order harmonics (above 8 blade harmonics): extra roll-off dB/octave, (v1.4)
     harm_hf_jitter: float = 0.25  # their azimuth wander, rad rms (tones -> broadband), (v1.4)
     harm_hf_mod: float = 0.27   # their level bursts, neper rms, (v1.4)

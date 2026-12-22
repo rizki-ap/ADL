@@ -1,9 +1,9 @@
 {
  "version": "fitted",
  "within_db": 6.0,
- "auc": 0.9942245095451747,
+ "auc": 0.9968790468790469,
  "n_real": 540,
- "n_gen": 421,
+ "n_gen": 429,
  "files": [
   "Ed_3p_10_F15_N_W_dw_ev1_M1.wav",
   "Ed_3p_10_F15_N_W_dw_ev1_M5.wav",
@@ -51,63 +51,63 @@
  "top_features": [
   {
    "name": "mfcc03_mean",
-   "importance": 0.052514761661875645,
+   "importance": 0.07238540136939439,
    "real_mean": 12.252636909484863,
-   "gen_mean": 4.811422824859619
+   "gen_mean": 4.5938944816589355
   },
   {
-   "name": "mel25_mean",
-   "importance": 0.04152145898750511,
-   "real_mean": -0.5134145617485046,
-   "gen_mean": -0.7522301077842712
+   "name": "harm_p90",
+   "importance": 0.057668234694285433,
+   "real_mean": 10.774384498596191,
+   "gen_mean": 15.407707214355469
   },
   {
-   "name": "mel35_mean",
-   "importance": 0.029488020535972846,
-   "real_mean": -1.6214255094528198,
-   "gen_mean": -0.997664213180542
-  },
-  {
-   "name": "mel06_mean",
-   "importance": 0.02628121583087061,
-   "real_mean": 1.210062861442566,
-   "gen_mean": 0.4011479914188385
-  },
-  {
-   "name": "mel29_mean",
-   "importance": 0.025241348012388164,
-   "real_mean": -0.7597264051437378,
-   "gen_mean": -0.8173928260803223
+   "name": "harm_mean",
+   "importance": 0.040714396027250674,
+   "real_mean": 9.341801643371582,
+   "gen_mean": 13.309925079345703
   },
   {
    "name": "centroid_mean",
-   "importance": 0.025029048013119348,
+   "importance": 0.032855365683013144,
    "real_mean": 358.7048034667969,
-   "gen_mean": 457.7965393066406
+   "gen_mean": 486.4835510253906
+  },
+  {
+   "name": "harm_std",
+   "importance": 0.030864484506345352,
+   "real_mean": 1.1310328245162964,
+   "gen_mean": 1.666195273399353
   },
   {
    "name": "mel00_mean",
-   "importance": 0.024847972744608128,
+   "importance": 0.026294915081379093,
    "real_mean": 4.385702133178711,
-   "gen_mean": 2.8779711723327637
+   "gen_mean": 2.6880381107330322
   },
   {
-   "name": "mel34_mean",
-   "importance": 0.02296713686102119,
-   "real_mean": -1.4808824062347412,
-   "gen_mean": -0.9381839036941528
+   "name": "mel25_mean",
+   "importance": 0.02368649139510893,
+   "real_mean": -0.5134145617485046,
+   "gen_mean": -0.8174467086791992
   },
   {
-   "name": "mel25_std",
-   "importance": 0.02093514629051282,
-   "real_mean": 0.3928796350955963,
-   "gen_mean": 0.31817764043807983
+   "name": "mel29_mean",
+   "importance": 0.022994110967688004,
+   "real_mean": -0.7597264051437378,
+   "gen_mean": -0.9156967997550964
   },
   {
-   "name": "mel36_mean",
-   "importance": 0.01884691557307381,
-   "real_mean": -1.7007806301116943,
-   "gen_mean": -1.165439248085022
+   "name": "f0_steady_frac",
+   "importance": 0.02217769301243944,
+   "real_mean": 0.5769752860069275,
+   "gen_mean": 0.8238539695739746
+  },
+  {
+   "name": "mel12_mean",
+   "importance": 0.021022329993178872,
+   "real_mean": -0.03723590448498726,
+   "gen_mean": 0.2984811067581177
   }
  ]
 }

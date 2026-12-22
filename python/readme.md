@@ -66,6 +66,9 @@ WAV ─► mono, DC removed, 16 kHz, DC blocker ~5 Hz (same as the FPGA)
 | File | Role |
 |---|---|
 | `da_det_audio.py` | WAV reader for any PCM or float format; `load()` takes the array's detector mic (UMA-8 centre) for files in the array layout, else mixes to mono; removes DC and resamples to 16 kHz |
+| `da_det_narrowband.py` | Narrowband detector, stage 1: blade-pass harmonic series tracked over 5 s (work in progress, see `narrowband.md`) |
+| `da_det_adapt.py` | Site learning: the first minute after start-up is learned as background (per-BPF map + site threshold), then slow adaptation while quiet |
+| `da_det_nb_train.py` | Narrowband stage 2: drone / not-drone classifier on the tracked series, trained on real audio with 5-fold CV |
 | `da_det_locate.py` | **Locator**: detector-gated SRP-PHAT per window, gated tracking, optional background-map subtraction (`--bg`); writes `<wav>_loc.csv`; `--truth` compares with a flight-log truth CSV |
 | `da_det_array.py` | **The target microphone array** (default UMA-8, from `device/mics/uma8.json`): geometry, channel map, sensitivity (dBFS → Pa), TDOA limits; GCC-PHAT and SRP-PHAT direction of arrival (locator baseline). `python python\da_det_array.py rec.wav --doa` |
 | `da_det_features.py` | `FeatureConfig` and `FeatureExtractor` (frame features and window summary) |
@@ -153,6 +156,7 @@ On generated passes (`ana_loc_on_synth.py`: mavic ×2, mini, m300 and fpv passin
 | `ana_loc_wsu.py` | Locator on the Western Sydney 24-mic recordings vs the drone GPS log: aligns the 4 recorders, fits the array pose, errors by slant range → `loc_fig/WSU_*` |
 | `ana_loc_on_synth.py` | Locator on generated UMA-8 passes at several SNRs, diffuse vs common noise → `gen_fig/loc_on_synth.json/.png` |
 | `util_rec_uma8.py` | Records the UMA-8 (8 raw channels, 48 kHz, 24 bit) with a metadata JSON (site, GPS, array heading, drone, notes); level meter, clipping and silent-channel warnings |
+| `util_ddl_index.py` | DDL: index all 62k clips from their file names and condense them to 1 s spectra (`dataset/DDL-surrey/derived/`); `--join` writes joined 16 kHz recordings |
 | `util_uavirbase_flatten.py` | Renames the UaVirBASE download (`<folder>/output.wav`, `label.json`) to `dataset/uavirbase/uavirbase_<folder>.wav/.json`; `--dry-run` |
 | `util_align_flightlog.py` | DJI / AirData flight log + recording JSON → `<rec>_truth.csv`: azimuth/elevation in the array frame and range per 0.1 s, with sound travel time; `--offset` for clock alignment |
 | `test_array.py` | The UMA-8 device file, channel map, GCC-PHAT / SRP-PHAT on far sources, and direction finding on generated drones (hover and flyover). |
@@ -160,6 +164,13 @@ On generated passes (`ana_loc_on_synth.py`: mavic ×2, mini, m300 and fpv passin
 | `ana_gen_fluct.py` | Time fluctuation, real vs generated hovers (level drift, band and tone fluctuation, rpm jitter); `--fit` sets each drone's `load_mod`. |
 | `ana_gen_vs_salford.py` | Generated vs real Salford flyovers (octave bands, spectrograms): the independent check. |
 | `ana_gen_realism.py` | Can a classifier tell generated from real drone windows? Reports AUC and the giveaway features. |
+| `ana_gen_vs_salford_track.py` | Generator vs whole Salford flyovers (10–150 m, elevation down to ~4°, calibrated): tones and band level by elevation → `gen_fig/salford_track.*`; fits `inplane` |
+| `ana_det_adapt.py` | Site-learning tests: Western Sydney (learn before take-off, then the flight) and a steady machine background with a real drone added → `gen_fig/adapt.json` |
+| `ana_det_ddl.py` | Both detectors on real drones at 10–250 m (DDL joined recordings): random-forest detection and narrowband tracking by range → `gen_fig/ddl_detect.*` |
+| `ana_gen_vs_ddl.py` | Generator vs DDL (Mini 2 to 150 m, Phantom 4 Pro to 250 m, 30 m altitude, down to 7°): visible blade-pass tones by elevation → `gen_fig/ddl_compare.*` |
+| `ana_gen_vs_wsu.py` | Generator vs the Western Sydney GPS flight (Air 3, 8–130 m): harmonic levels, hidden-tone scoring, 1/3 octaves → `gen_fig/wsu_compare.*` |
+| `ana_gen_validation.py` | **One validation table** for the paper: reads the Salford, WSU and DDL comparison results (no simulation), writes one per-window CSV with shared columns and the tables per data set × drone × elevation band (band level, tone visibility, fit / held-out), v14 vs v15 → `gen_fig/validation_*` |
+| `ana_det_range.py` | Detection range: hovering drones at 0–200 m and 30–120 m height against 35/45/55 dBA synthetic backgrounds, detector on the WAV only → `gen_fig/det_range.json/.png` and range tables; drone signals cached in `dataset/synth/det_range` |
 | `ana_det_on_synth.py` | Generates flyovers at several distances, runs the detector on the WAV only, then scores it with the JSON. |
 | `util_esc50_overlap.py` | Finds DADS no-drone clips that are copies of ESC-50 clips. |
 | `util_plot_wav.py` | Plots any WAV, including float pascals (`--pa`). |
