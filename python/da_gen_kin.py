@@ -2,7 +2,10 @@ r"""
 da_gen_kin.py - generator stage KINEMATICS: where the drone is, how it is oriented, how fast
 its rotors turn, and where every blade element is.
 
-  paths            Path (straight line, speed 0 = hover), flyover(), hover(), position wander
+  paths            Path (straight line, speed 0 = hover), flyover(), hover(), position wander;
+                   Track (any way-point path: turns, climbs, speed changes), circle(), climb() (v1.7)
+  flight state     for a Track: thrust vector (acceleration, gravity, drag) -> rotor axis and
+                   thrust; climb rate -> inflow -> rotor speed (momentum + blade-element theory)
   attitude         heading, forward-flight tilt (nose down), roll/pitch wobble
   rotor loads      momentum theory + blade-element profile drag -> thrust, torque, rotor speed
   rotor speeds     forward-flight trim (rear rotors faster), static spread, dynamic jitter
@@ -134,9 +137,202 @@ class _Wandered:
     def heading(self):
         return self.base.heading()
 
+    def __getattr__(self, name):                 # vel, acc, speed_t of a Track
+        if name in ("vel", "acc", "speed_t") and hasattr(self.base, name):
+            return getattr(self.base, name)
+        raise AttributeError(name)
+
 
 def hover(x, y, height, yaw_deg=0.0):
     return Path(np.array([x, y, height], float), np.zeros(3), np.deg2rad(yaw_deg))
+
+
+class Track:
+    """Any flight path through way-points (v1.7): position by a cubic spline through (t_k, xyz_k),
+    velocity and acceleration from its derivatives. Turns, climbs, descents and speed changes are
+    flown with the rotor physics that follows from them (flight_state): thrust vector from
+    acceleration, gravity and body drag sets the rotor axis and thrust; the climb rate changes the
+    inflow and so the rotor speed (momentum + blade-element theory); controller activity raises the
+    rpm jitter. Same interface as Path, plus vel(t), acc(t), speed_t(t)."""
+
+    def __init__(self, t, xyz, yaw_deg=None, smooth=None):
+        from scipy.interpolate import CubicSpline, make_smoothing_spline
+        t = np.asarray(t, float)
+        xyz = np.asarray(xyz, float)
+        if smooth:                                   # noisy logs (GPS): smoothing spline per axis
+            lam = None if smooth is True else smooth   # True = generalised cross-validation
+            self._sp = [make_smoothing_spline(t, xyz[:, j], lam=lam) for j in range(3)]
+            self._d1 = [s.derivative(1) for s in self._sp]
+            self._d2 = [s.derivative(2) for s in self._sp]
+        else:
+            cs = CubicSpline(t, xyz, axis=0, bc_type="natural")
+            self._sp, self._d1, self._d2 = [cs], [cs.derivative(1)], [cs.derivative(2)]
+        self.t0, self.t1 = float(t[0]), float(t[-1])
+        self.yaw = np.deg2rad(yaw_deg) if yaw_deg is not None else 0.0
+        tm = np.linspace(self.t0, self.t1, 200)
+        self.velocity = self.vel(tm).mean(axis=0)     # mean velocity (Path compatibility)
+        self.start = self.pos(0.0)[0]                 # position at t = 0 (Path compatibility)
+        self._speed_mean = float(np.mean(np.linalg.norm(self.vel(tm)[:, :2], axis=1)))
+
+    def _eval(self, parts, t):
+        t = np.clip(np.atleast_1d(np.asarray(t, float)), self.t0, self.t1)
+        if len(parts) == 1:
+            return parts[0](t)
+        return np.stack([p(t) for p in parts], 1)
+
+    def pos(self, t):
+        return self._eval(self._sp, t)
+
+    def vel(self, t):
+        return self._eval(self._d1, t)
+
+    def acc(self, t):
+        return self._eval(self._d2, t)
+
+    def speed_t(self, t):
+        return np.linalg.norm(self.vel(t)[:, :2], axis=1)
+
+    @property
+    def speed(self):
+        return self._speed_mean
+
+    def heading(self):
+        return float(np.arctan2(self.velocity[1], self.velocity[0])) if self.speed > 0.1 else self.yaw
+
+
+def circle(radius, height, speed, duration, center=(0.0, 0.0), phase_deg=0.0, ccw=True, n=400):
+    """Orbit at constant height and speed around center (e.g. DDL's circles around the array)."""
+    t = np.linspace(-2.0, duration + 2.0, n)
+    w = speed / radius * (1 if ccw else -1)
+    a = np.deg2rad(phase_deg) + w * t
+    xyz = np.stack([center[0] + radius * np.cos(a), center[1] + radius * np.sin(a), np.full_like(t, height)], 1)
+    return Track(t, xyz)
+
+
+def climb(x, y, h0, h1, rate, hold=2.0, accel=0.3 * G):
+    """Hover at h0, climb or descend to h1 at a constant |rate| m/s (trapezoid speed profile,
+    |accel| at the start and end), hover again; time 0 = start of the climb."""
+    rate = abs(rate) * np.sign(h1 - h0)
+    ta = abs(rate) / accel
+    dist = abs(h1 - h0)
+    if dist < abs(rate) * ta:                    # short: triangle profile
+        ta = np.sqrt(dist / accel)
+        rate = np.sign(rate) * accel * ta
+    tc = (dist - abs(rate) * ta) / abs(rate)
+    t_end = 2 * ta + tc
+    t = np.arange(-hold - 2.0, t_end + hold + 2.0 + 1e-9, 0.05)
+    v = np.interp(t, [0, ta, ta + tc, t_end], [0, rate, rate, 0], left=0, right=0)
+    z = h0 + np.concatenate([[0], np.cumsum(0.5 * (v[1:] + v[:-1]) * np.diff(t))])
+    return Track(t, np.stack([np.full_like(t, x), np.full_like(t, y), z], 1))
+
+
+# ---------------------------------------------------------------- flight state of a Track
+_DESCENT_FIT = (-1.125, -1.372, -1.718, -0.655)   # Leishman, Principles of Helicopter Aerodynamics, eq. 2.159
+_LIFT_SLOPE = 5.73                                  # 1/rad
+
+
+def induced_velocity(Vc, vh):
+    """Momentum theory with the empirical vortex-ring fit: induced velocity for climb rate Vc (> 0 climb)
+    and hover inflow vh (arrays)."""
+    Vc, vh = np.broadcast_arrays(np.asarray(Vc, float), np.asarray(vh, float))
+    x = Vc / vh
+    vi = np.empty_like(x)
+    up, lo = x >= 0, x <= -2
+    mid = ~up & ~lo
+    vi[up] = vh[up] * (-x[up] / 2 + np.sqrt(x[up] ** 2 / 4 + 1))
+    k1, k2, k3, k4 = _DESCENT_FIT
+    xm = x[mid]
+    vi[mid] = vh[mid] * (1 + (k1 * xm + k2 * xm ** 2 + k3 * xm ** 3 + k4 * xm ** 4) / 1.15)
+    vi[lo] = vh[lo] * (-x[lo] / 2 - np.sqrt(np.maximum(x[lo] ** 2 / 4 - 1, 0)))
+    return vi
+
+
+@dataclass
+class FlightState:
+    """Per emission-time sample (a Track only)."""
+    axis: np.ndarray            # (n, 3) rotor axis = direction of the required thrust
+    heading: np.ndarray         # (n,) rad
+    omega: np.ndarray           # (n,) rotor speed before trim / spread / jitter
+    thrust_factor: np.ndarray   # (n,) load factor on dT at the actual rotor speed (C_T(lambda) / C_T0)
+    drag_factor: np.ndarray     # (n,) load factor on dD (torque incl. climb power) at the actual rotor speed
+    speed: np.ndarray           # (n,) horizontal speed
+    climb: np.ndarray           # (n,) vertical speed
+    activity: np.ndarray        # (n,) controller activity (|a| / g and climb / hover inflow)
+
+
+def vrs_loss(Vc, vh, v_hor, opt):
+    """Empirical thrust loss at fixed rotor speed in the vortex-ring state (descent near the hover
+    inflow; blown away by horizontal speed). Fitted on the WSU Air 3 descents (v1.7)."""
+    x, mu = Vc / vh, v_hor / vh
+    return opt.vrs_loss * np.exp(-((x - opt.vrs_x) / opt.vrs_w) ** 2) * np.exp(-(mu / opt.vrs_mu) ** 2)
+
+
+def flight_state(spec, air, path, tau, loads, opt=None, dec=64):
+    """Thrust, axis, rotor speed and load factors along a Track (v1.7)."""
+    climb_gain = getattr(opt, "climb_gain", 1.0)
+    ts = tau[::dec] if len(tau) > dec else tau
+    ts = np.append(ts, tau[-1]) if ts[-1] != tau[-1] else ts
+    v, a = path.vel(ts), path.acc(ts)
+    vmag = np.linalg.norm(v, axis=1)
+    Tvec = spec.mass * (a + np.array([0.0, 0.0, G])) + 0.5 * air.rho * spec.cda * vmag[:, None] * v
+    Ttot = np.linalg.norm(Tvec, axis=1)
+    axis = Tvec / Ttot[:, None]
+    T = Ttot / spec.n_rotors
+    A, R = spec.area(), spec.radius
+    sp_h = np.linalg.norm(v[:, :2], axis=1)
+    # heading: the flight direction when moving, the yaw when hovering, blended smoothly with speed
+    # and yawing no faster than a real drone (low-pass, ~1 s): no jumps of the rotor positions
+    wgt = np.clip((sp_h - 0.3) / 1.2, 0.0, 1.0)
+    hv = wgt[:, None] * v[:, :2] / np.maximum(sp_h, 1e-9)[:, None] + (1 - wgt[:, None]) * np.array([np.cos(path.yaw), np.sin(path.yaw)])
+    heading = np.unwrap(np.arctan2(hv[:, 1], hv[:, 0]))
+    if len(ts) > 8:
+        dts = float(np.median(np.diff(ts)))
+        a1 = np.exp(-dts / 0.7)
+        for _ in range(2):                          # forward-backward first-order low-pass
+            for i in range(1, len(heading)):
+                heading[i] = a1 * heading[i - 1] + (1 - a1) * heading[i]
+            heading = heading[::-1].copy()
+    # level flight at the local speed (the v1.6 model, constant C_T): reference rotor speed
+    tilt_lvl = np.arctan2(0.5 * air.rho * sp_h ** 2 * spec.cda, spec.mass * G)
+    T_lvl = spec.mass * G / (spec.n_rotors * np.cos(tilt_lvl))
+    om_lvl = np.sqrt(T_lvl / (spec.ct * air.rho * A)) / R
+    lam0 = np.sqrt(T_lvl / (2 * air.rho * A)) / (om_lvl * R)
+    # climb: blade-element C_T(lambda) = C_T0 + sigma a / 4 (lambda0 - lambda), momentum inflow
+    Vc = v[:, 2]
+    vh = np.sqrt(T / (2 * air.rho * A))
+    vi = induced_velocity(Vc, vh)
+    # T / (rho A) = C_T(lambda) W^2 with W = Omega R, C_T = C_T0 + s (lambda0 - (Vc + vi) / W):
+    # a W^2 - b W - c = 0 (closed form; vi from momentum theory does not depend on Omega)
+    # climb_gain: effective share of the blade-element slope (twist, tip loss; fitted on WSU climbs)
+    s_ = climb_gain * spec.solidity() * _LIFT_SLOPE / 4
+    loss = vrs_loss(Vc, vh, sp_h, opt) if opt is not None else 0.0
+    qa = spec.ct + s_ * lam0
+    qb = s_ * (Vc + vi)
+    qc = T / (air.rho * A) / (1.0 - loss)
+    om = (qb + np.sqrt(qb ** 2 + 4 * qa * qc)) / (2 * qa) / R
+    P0 = spec.solidity() * spec.cd0 / 8 * air.rho * A * (om * R) ** 3
+    Q = (spec.kappa * T * vi + T * Vc + P0) / om
+    r2 = (om / loads.omega) ** 2
+    th_f = (T / loads.thrust) / r2
+    dr_f = np.maximum(Q / loads.torque, 0.05) / r2
+    act = np.sqrt((np.linalg.norm(a, axis=1) / G) ** 2 + (Vc / vh) ** 2) + 5.0 * loss
+    idx = np.arange(len(tau))
+    k = np.minimum(idx // dec, len(ts) - 1).astype(float) + (idx % dec) / dec
+    k = np.minimum(k, len(ts) - 1)
+    xi = np.arange(len(ts))
+    I = lambda y: np.interp(k, xi, y)  # noqa: E731
+    ax = np.stack([I(axis[:, j]) for j in range(3)], 1)
+    ax /= np.linalg.norm(ax, axis=1)[:, None]
+    return FlightState(ax, I(heading), I(om), I(th_f), I(dr_f), I(sp_h), I(Vc), I(act))
+
+
+def rotations(axis, heading):
+    """Body rotations (n, 3, 3): z = rotor axis, x = heading direction made orthogonal to it."""
+    h = np.stack([np.cos(heading), np.sin(heading), np.zeros_like(heading)], 1)
+    x = h - (h * axis).sum(1)[:, None] * axis
+    x /= np.linalg.norm(x, axis=1)[:, None]
+    y = np.cross(axis, x)
+    return np.stack([x, y, axis], 2)
 
 
 
@@ -156,6 +352,7 @@ class Attitude:
     Rt: np.ndarray              # (n, 3, 3) body rotation with wobble, or None
     axis: np.ndarray            # (3,) mean rotor axis
     V_ip2: float                # squared in-plane flight speed
+    state: object = None        # FlightState of a Track (v1.7), else None
 
     def ax_t(self):
         return self.Rt[:, :, 2] if self.Rt is not None else self.axis[None, :]
@@ -167,15 +364,25 @@ class Attitude:
         return self.R[:, 0][None, :], self.R[:, 1][None, :]
 
 
-def attitude(path, loads, opt, rng, tau, fsr):
+def attitude(path, loads, opt, rng, tau, fsr, state=None):
     """Body attitude and position over the emission grid. Random draws (fixed order):
-    position wander (x, y, z), then roll and pitch wobble."""
+    position wander (x, y, z), then roll and pitch wobble. state: FlightState of a Track."""
     n, dt = len(tau), 1.0 / fsr
-    R = _rot_z(path.heading()) @ _rot_y(loads.tilt)
-    axis = R @ np.array([0.0, 0.0, 1.0])
-    V = np.tile(path.velocity, (n, 1))
-    v_ip = V - np.outer(V @ axis, axis)
-    V_ip2 = float((v_ip[0] ** 2).sum())
+    if state is None:
+        R = _rot_z(path.heading()) @ _rot_y(loads.tilt)
+        axis = R @ np.array([0.0, 0.0, 1.0])
+        V = np.tile(path.velocity, (n, 1))
+        v_ip = V - np.outer(V @ axis, axis)
+        V_ip2 = float((v_ip[0] ** 2).sum())
+        Rs = None
+    else:
+        Rs = rotations(state.axis, state.heading)
+        R = Rs[n // 2]
+        axis = R[:, 2]
+        V = path.vel(tau[:: 64])
+        ax = state.axis[:: 64][: len(V)]
+        v_ip = V - (V * ax).sum(1)[:, None] * ax
+        V_ip2 = float(np.mean((v_ip ** 2).sum(1)))
     if opt.wander:
         dec = 64                                               # make the slow processes at fsr / 64
         nw = n // dec + 2
@@ -183,7 +390,7 @@ def attitude(path, loads, opt, rng, tau, fsr):
         tw = tau[0] + np.arange(nw) * dec * dt
         path = _Wandered(path, tw, W)
     P = path.pos(tau)
-    Rt = None
+    Rt = Rs
     if opt.attitude_jitter:
         a_rms = np.deg2rad(opt.attitude_jitter)
         roll = _slow_interp(rng, n, fsr, opt.attitude_band, a_rms)
@@ -194,13 +401,17 @@ def attitude(path, loads, opt, rng, tau, fsr):
         Wb[:, 0, 0], Wb[:, 0, 2] = cq, sq
         Wb[:, 1, 0], Wb[:, 1, 1], Wb[:, 1, 2] = sr * sq, cr, -sr * cq
         Wb[:, 2, 0], Wb[:, 2, 1], Wb[:, 2, 2] = -cr * sq, sr, cr * cq
-        Rt = np.einsum("ij,njk->nik", R, Wb)
-    return Attitude(path, P, R, Rt, axis, V_ip2)
+        Rt = np.einsum("ij,njk->nik", R, Wb) if Rs is None else np.einsum("nij,njk->nik", Rs, Wb)
+    return Attitude(path, P, R, Rt, axis, V_ip2, state)
 
 
-def trim_split(opt, path):
-    """Rear-minus-front rpm split / 2 in forward flight (pitch-moment balance)."""
-    return opt.trim if opt.trim is not None else 0.02 * min(path.speed / 10.0, 1.5)
+def trim_split(opt, path, state=None):
+    """Rear-minus-front rpm split / 2 in forward flight (pitch-moment balance); per sample on a Track."""
+    if opt.trim is not None:
+        return opt.trim
+    if state is not None:
+        return 0.02 * np.minimum(state.speed / 10.0, 1.5)
+    return 0.02 * min(path.speed / 10.0, 1.5)
 
 
 def rpm_jitter_rms(spec, opt):
@@ -227,6 +438,10 @@ def rotor_speed(rng, spec, opt, loads, att, k, trim, e):
     front = (R @ hubs[k]) @ (R @ np.array([1.0, 0, 0]))
     tk = -trim if front > 0 else trim
     spread = spec.rpm_spread if opt.rpm_spread is None else opt.rpm_spread
+    if att.state is not None:                     # Track: rotor speed from the flight state; controller
+        st = att.state                            # activity (accelerations, climb) raises the rpm jitter
+        g = 1.0 + opt.rpm_ctrl * st.activity
+        return st.omega * (1.0 + tk + (spread * rng.standard_normal() + e) * g)
     return loads.omega * (1.0 + tk + spread * rng.standard_normal() + e)
 
 

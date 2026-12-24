@@ -82,7 +82,7 @@ def main():
     raises("source.fs is not settable there", lambda: C.load([], ["source.fs=8000"]))
     raises("wrong type (string for a number)", lambda: C.load([], ["flight.height_m=high"]))
     raises("wrong type (number for a bool)", lambda: C.load([], ["source.absorption=1"]))
-    raises("bad path name", lambda: C.load([], ["flight.path=circle"]))
+    raises("bad path name", lambda: C.load([], ["flight.path=spiral"]))
     raises("unknown drone", lambda: C.load([], ["drone.type=x9"]))
     raises("unknown DroneSpec field", lambda: C.load([], ["drone.set.weight=2"]))
     raises("drone.set wrong type", lambda: C.load([], ["drone.set.mass=heavy"]))
@@ -127,7 +127,8 @@ def main():
                     "run.seed=2", "environment.enabled=false"])
     p_drone, p, fs, meta = da_gen_run.run(c, progress=lambda *a: None)
     ref = phys.simulate(phys.PRESETS["mini"], phys.flyover(10, 10, 0.3), phys.mic_array("uma8", 1.2), 0.3,
-                        phys.Air(15, 70), phys.Options(seed=2, n_stations=3), progress=lambda *a: None)
+                        phys.Air(15, 70), phys.Options(seed=2, n_stations=3, ground_sigma=200.0, turb_mu2=2e-6),
+                        progress=lambda *a: None)
     check("run() == simulate() (identical samples)", np.array_equal(p_drone, ref.p) and np.array_equal(p, ref.p))
     check("resolved config in the truth file", meta["config"]["drone"]["type"] == "mini"
           and meta["config"]["source"]["n_stations"] == 3)

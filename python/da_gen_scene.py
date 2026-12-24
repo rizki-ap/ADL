@@ -64,6 +64,8 @@ class Options:
     # high-order loading harmonics (v1.4), above the 8 blade harmonics the hover fit sees:
     harm_lo_cut: float = None     # low-order roll-in of the loading harmonics (None = preset, v1.5)
     inplane: float = None         # in-plane share of the unsteady blade load (None = preset, v1.5)
+    blade_var: float = None       # blade-to-blade load difference, rms (None = preset, v1.7)
+    harm_hf_fwd: float = None     # high-order harmonics in forward flight at 15 m/s re hover, dB (None = preset, v1.7)
     harm_hf_roll: float = None    # extra roll-off, dB per octave above the split (None = preset)
     harm_hf_jitter: float = None  # rad rms azimuth wander of that part, per blade (turbulent wake wander):
                                   # harmonic k keeps exp(-k^2 jitter^2 / 2) of its power as a tone, the rest
@@ -85,7 +87,29 @@ class Options:
     load_mod_common: float = 0.0   # share (0-1) of that modulation common to all rotors
     load_mod_band: float = 0.4     # Hz (fitted: the real level drift is mostly below 1 Hz)
     trim: float = None          # rear-minus-front rpm split / 2; None = 0.02 * min(speed/10, 1.5)
+    # ---- Track paths only (v1.7; straight Paths are unchanged)
+    rpm_ctrl: float = 0.35      # rotor spread and rpm jitter x (1 + rpm_ctrl x controller activity),
+                                # activity = sqrt((|a| / g)^2 + (climb rate / hover inflow)^2) + 5 x vrs loss
+                                # (WSU climb: rotor BPFs spread +-6 % against +-4 % in hover)
+    climb_gain: float = 0.75    # share of the blade-element C_T(inflow) slope (WSU Air 3: +24 % rpm in 4-9 m/s climbs)
+    vrs_loss: float = 0.36      # vortex-ring thrust loss at fixed rpm: peak value, ...
+    vrs_x: float = -0.9         # ... at descent rate / hover inflow, ...
+    vrs_w: float = 0.6          # ... width, ...
+    vrs_mu: float = 0.48        # ... suppressed by horizontal speed / hover inflow (WSU: +10 % rpm at -3 m/s)
     ground: float = 0.8         # ground reflection coefficient (None = free field)
+    ground_sigma: float = None  # v1.7: flow resistivity of the ground, kPa s / m^2 (grass 200, earth 2000,
+                                # asphalt 20000): frequency- and angle-dependent spherical-wave reflection
+                                # in place of the constant coefficient (None = constant `ground`)
+    turb_mu2: float = 0.0       # v1.7: atmospheric turbulence, refractive-index variance (0 = off; ~1e-6
+                                # calm / night, 5e-6 sunny day): scintillation, direct / ground and
+                                # mic / mic coherence loss (da_gen_prop.Turbulence)
+    turb_L: float = 1.1         # turbulence outer scale, m
+    turb_v: float = 2.0         # speed carrying the eddies across the paths, m/s (time scale L / v)
+    refr_wind: float = 0.0      # v1.7: wind at 10 m for refraction, m/s (0 = off; da_gen_prop.Refraction)
+    refr_wind_dir_deg: float = 0.0  # direction the wind blows toward (array frame, deg from +x)
+    refr_temp_b: float = 0.0    # temperature part of c(z) = c0 + b ln(z / z0), m/s (< 0: sunny-day lapse,
+                                # about -0.3 .. -1; > 0: night inversion)
+    refr_z0: float = 0.05       # ground roughness length, m
     absorption: bool = True     # ISO 9613-1 air absorption
     seed: int = 0
 
@@ -113,15 +137,17 @@ def simulate(spec, path, mics, duration, air=None, opt=None, t_start=0.0, progre
     # kinematics: emission grid, attitude, position (wander is part of the ground truth)
     tau = kin.emission_grid(spec, path, mics, duration, t_start, c, fsr)
     n = len(tau)
-    att = kin.attitude(path, loads, opt, rng, tau, fsr)
+    state = kin.flight_state(spec, air, path, tau, loads, opt) if hasattr(path, "vel") else None
+    att = kin.attitude(path, loads, opt, rng, tau, fsr, state)
     path = att.path
-    trim = kin.trim_split(opt, path)
+    trim = kin.trim_split(opt, path, state)
 
     t_grid = np.arange(t_start, t_start + duration, dt)
     n_m = len(mics)
     acc = {key: [np.zeros(len(t_grid)) for _ in range(n_m)] for key in ("G1", "G2", "G3", "I1", "I2", "I3")}
     acc["t_grid"] = t_grid
     truth = {"bpf_hz": [], "rpm": [], "thrust_n": loads.thrust, "torque_nm": loads.torque,
+             "track": state is not None,
              "tilt_deg": float(np.degrees(loads.tilt)), "tip_mach": loads.omega * spec.radius / c}
 
     # source parameters and periodic distortion tables
@@ -133,6 +159,7 @@ def simulate(spec, path, mics, duration, air=None, opt=None, t_start=0.0, progre
     truth["load_mod"] = sp.load_mod
     truth["turb_fwd"] = sp.turb_fwd
     truth["inplane"] = sp.inplane
+    bfac = src.blade_factors(spec, opt, sp)
     truth["turbulence"] = sp.turbulence
 
     jit = kin.rpm_jitter_rms(spec, opt)
@@ -156,6 +183,8 @@ def simulate(spec, path, mics, duration, air=None, opt=None, t_start=0.0, progre
             for i, r_i in enumerate(loads.stations):
                 pos, vel, vip = kin.station_motion(att, hub, radial, r_i, dt)
                 force, vol = src.station_force(spec, opt, loads, att, i, r_i, vip, dpsi, d, env, turb, tang, sp.inplane, d_ip)
+                if sp.blade_var:
+                    force = force * bfac[k, b]
                 for m in range(n_m):
                     g = prop.observe(tau, pos, vel, force, vol, mics[m], c, rho, t_grid)
                     for key, val in zip(("G1", "G2", "G3"), g):
@@ -167,7 +196,9 @@ def simulate(spec, path, mics, duration, air=None, opt=None, t_start=0.0, progre
         progress(f"  rotor {k + 1}/{spec.n_rotors} done")
 
     # propagation to the mics: pressure, air absorption, ground reflection, decimation
-    out = [prop.mic_pressure(acc, m, mics, path, air, opt, dt) for m in range(n_m)]
+    turb = (prop.Turbulence(mics, (len(acc["t_grid"]) + 1) / fsr, opt, 2 if opt.ground else 1)
+            if opt.turb_mu2 else None)
+    out = [prop.mic_pressure(acc, m, mics, path, air, opt, dt, turb) for m in range(n_m)]
     # ground truth at 100 Hz of reception time (mic 0 and every mic's emission geometry)
     tt = np.arange(t_start, t_start + duration, 0.01)
     te = [prop._emission_time(path, mics[m], tt, c) for m in range(n_m)]

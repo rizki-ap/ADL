@@ -12,7 +12,8 @@ from it:
      drone (new f0, or the same f0 but much stronger, with rpm jitter and Doppler drift) stands out;
   3. a site threshold: the highest decision score seen in the learning minute plus a margin, never
      below a floor (the threshold for clean background).
-After learning, the map keeps adapting slowly (time constant tau, default 10 min) but only while the
+API: learn(x_bg) then detect(x); run(x) does both on one recording (first learn_s seconds, then
+the rest). After learning, the map keeps adapting slowly (time constant tau, default 10 min) but only while the
 detector is clearly quiet (score below half the threshold), so a drone that approaches slowly is not
 learned as background. Re-learning (operator button, or a scheduled restart) resets it.
 
@@ -63,17 +64,21 @@ class AdaptiveNarrowband:
         n = len(tf) // a
         return Z[:n * a].reshape(n, a, -1).sum(axis=1) / np.sqrt(a), tf[:n * a].reshape(n, a)[:, -1]
 
-    def run(self, x, adapt=True):
-        """Learn on the first learn_s seconds, then detect. Returns dict of arrays per decision:
-        t, score, f0, alarm, learning (bool), threshold."""
+    def learn(self, x_bg):
+        """Learn the background map and the site threshold from drone-free audio (the first minute)."""
+        a = self.cfg
+        Zs, _ = self._steps(x_bg)
+        self.mu = Zs.mean(axis=0)
+        self.sd = np.maximum(Zs.std(axis=0), a.sd_floor)
+        scores = self._decisions(Zs, adapt=False)[1]
+        self.threshold = max(a.th_floor, (float(np.max(scores)) if len(scores) else 0.0) + a.margin)
+        self.learn_max = float(np.max(scores)) if len(scores) else float("nan")
+        return self.threshold
+
+    def _decisions(self, Zs, adapt=True, ts=None):
         c, a = self.nb.cfg, self.cfg
-        Zs, ts = self._steps(x)
-        n_learn = int(round(a.learn_s / self.step_s))
-        L = Zs[:n_learn]
-        self.mu = L.mean(axis=0)
-        self.sd = np.maximum(L.std(axis=0), a.sd_floor)
         alpha = self.step_s / a.tau_s
-        buf, out = [], {"t": [], "score": [], "f0": [], "learning": []}
+        buf, T, S, F = [], [], [], []
         for i in range(len(Zs)):
             z = np.minimum((Zs[i] - self.mu) / self.sd, c.z_cap)
             z[~self.nb.h_valid] = -10.0
@@ -82,23 +87,30 @@ class AdaptiveNarrowband:
                 buf.pop(0)
             if len(buf) == self.nT and i % self.every == 0:
                 s, path = self.nb.track(np.array(buf))
-                out["t"].append(ts[i])
-                out["score"].append(s)
-                out["f0"].append(self.nb.f0[path[-1]])
-                out["learning"].append(i < n_learn)
-            if i == n_learn - 1:
-                ls = [s_ for s_, l_ in zip(out["score"], out["learning"]) if l_]
-                self.threshold = max(a.th_floor, (max(ls) if ls else 0.0) + a.margin)
-            if adapt and i >= n_learn and self.threshold is not None and out["score"] \
-                    and out["score"][-1] < a.quiet_frac * self.threshold:
+                T.append(ts[i] if ts is not None else i * self.step_s)
+                S.append(s)
+                F.append(self.nb.f0[path[-1]])
+            if adapt and self.threshold is not None and S and S[-1] < a.quiet_frac * self.threshold:
                 d = Zs[i] - self.mu
                 self.mu += alpha * d
                 self.sd = np.maximum(np.sqrt((1 - alpha) * self.sd ** 2 + alpha * d ** 2), a.sd_floor)
-        th = self.threshold if self.threshold is not None else a.th_floor
-        res = {k: np.array(v) for k, v in out.items()}
-        res["alarm"] = (res["score"] > th) & ~res["learning"]
-        res["threshold"] = th
-        return res
+        return np.array(T), np.array(S), np.array(F)
+
+    def detect(self, x, adapt=True):
+        """Decisions on x with the learned map (call learn() first): t, score, f0, alarm."""
+        Zs, ts = self._steps(x)
+        t, s, f = self._decisions(Zs, adapt=adapt, ts=ts)
+        return {"t": t, "score": s, "f0": f, "alarm": s > self.threshold, "threshold": self.threshold}
+
+    def run(self, x, adapt=True):
+        """Learn on the first learn_s seconds, then detect on the rest. Times are from the start of x."""
+        c = self.nb.cfg
+        n = int(self.cfg.learn_s * c.fs)
+        self.learn(x[:n])
+        r = self.detect(x[n:], adapt=adapt)
+        r["t"] = r["t"] + n / c.fs
+        r["learning"] = np.zeros(len(r["t"]), bool)
+        return r
 
     def background_lines(self, k=5):
         """Strongest learned background candidates: (f0 Hz, mean statistic)."""
@@ -123,8 +135,8 @@ def main():
     r = det.run(x)
     print(f"learned {a.learn_s:.0f} s; site threshold {r['threshold']:.2f}; strongest background lines: "
           + ", ".join(f"{f:.0f} Hz ({m:.1f})" for f, m in det.background_lines()))
-    for t, s, f, al, le in zip(r["t"], r["score"], r["f0"], r["alarm"], r["learning"]):
-        print(f"{t:7.1f} s  score {s:6.2f}  BPF {f:6.1f} Hz  {'learning' if le else ('DRONE' if al else '')}")
+    for t, s, f, al in zip(r["t"], r["score"], r["f0"], r["alarm"]):
+        print(f"{t:7.1f} s  score {s:6.2f}  BPF {f:6.1f} Hz  {'DRONE' if al else ''}")
 
 
 if __name__ == "__main__":

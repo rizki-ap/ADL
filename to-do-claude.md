@@ -6,37 +6,31 @@ Manual work (hardware, recordings, downloads, decisions) is in [to-do-edes.md](t
 ## Next
 
 ### Architecture refactor (`python/architecture.md`)
-- [ ] **Hardware model `da_hw_*`:** `da_hw_mic.py` (sensitivity, self-noise, LFRO, clipping from the device file), `da_hw_adc.py` (PDM → CIC → FIR → counts, reusing the bit-exact model), `da_hw_run.py` (`_pa.wav` → counts WAV + `_hw.json`). Replaces the planned `da_gen_apply_adc.py`.
 - [ ] **Detector split:** `da_det_prep` / `da_det_cls` / `da_det_loc` / `da_det_trk` with `da_det_config.py` + `da_det_config.toml`; a test that the hardware section matches `verilog/rtl/adl_cfg.vh`.
 - [ ] Move the tests to pytest.
 
 ### Long range and array design (goal: 300 m for drones ≥ 2 kg; see `device/array_design.md`) — top priority
-- [ ] **Narrowband detector (now first):** stage 2 trained (see `python/narrowband.md`): the real Phantom 4 Pro is detected in 69 % of decisions at 130–160 m and 28 % at 160–210 m, against 14 % and 5 % for the random forest (1 % false alarms on DADS no-drone + ESC-50). To do:
-  - combine stage 2 with site learning (`da_det_adapt.py`: first minute = background);
-  - a persistence rule (m of n decisions);
-  - combine with the random forest;
-  - rerun `ana_det_range.py` (0–300 m) and `ana_det_ddl.py` with the combined detector;
-  - stage 2 rejects drones mixed into the synthetic background at low SNR (2 % at −8 dB): check whether the synthetic background, not the detector, is the odd one out.
+- [ ] **Combined detector, next** (done 24 Dec: `da_det_combined.py`, see `python/narrowband.md`; rural range 2–3× the random forest: Matrice 300 191 m, H520E / FPV 161 m, Mavic 155 m):
+  - 300 m: beamformed detection gave 8.6 dB and M300 to 200–250 m (24 Dec); 300 m needs more (longer integration, two nodes);
+  - Mini 2 in suburban noise: the random forest helped (66–74 % at 30–100 m) but alarms on ~20 % of loud non-drone events → a stage 2 for the random forest, or per-site choice;
+  - longer generated scenes (≥ 30 s, flyovers), so the persistence rule is tested in the range sweep too;
+  - stage 2 rejects drones mixed into the synthetic background at low SNR: check the synthetic background.
 - [ ] Range sweep with real background recordings (once Edes records the site) and with flyovers instead of hovers; the background spectrum moves the result by up to ~10 dB.
 - [ ] Why the random forest is erratic within ±5 dB of its threshold (hit rate 0 ↔ 1 between neighbouring scenes): check ground-notch and absorption shape effects on the features.
 - [ ] **Device files for candidate arrays:** UMA-8 (exists), 16-mic flat ring, 16-mic spiral, 16-mic two-tier (12-mic ring r 0.75 m + 4-mic mast 0.6 m up). Add capsule entries for IM73D122, IM72D128 and IM69D130 (self-noise, sensitivity, LFRO).
 - [ ] **Geometry comparison:** run the candidates through `ana_loc_on_synth.py`, extended to low elevations (0–25°) and 50–500 m. Compare detection range, direction error and elevation near the horizon; recommend one geometry.
 - [ ] **Narrowband detector, details:** long FFTs that track the blade-pass harmonics over several seconds (expected 10–15 dB). Compare with the current 1 s random forest on Salford, UaVirBASE and generated long-range scenes.
-- [ ] **Beamformed detection:** run the detector on the array's beam output toward the SRP peak instead of one mic (array gain for detection, not only direction).
 
 ### Generator (`python/da_gen_*`, see `python/generator.md` §8)
-- [ ] **Climb and descent:** in the WSU climb (6 m/s) the real tones smear into a broad 150–400 Hz hump the generator lacks; add the climb rate to the rotor loads and controller rpm activity in climbs.
-- [ ] Propagation beyond 250 m: wind refraction (upwind / downwind bands), turbulent scattering, frequency-dependent grass ground (e.g. Delany-Bazley impedance), so the 300 m numbers get an uncertainty band.
-- [ ] FPV tones too clean at range (visible 96 % vs 67 % at 6–12°) with `inplane` 0.7.
-- [ ] DDL: a moving (circle / radial) path in the generator, so the DDL comparison is not hover vs moving drone; DDL array geometry for the locator (Edes: paper or authors).
-- [ ] Edes: rerun `ana_gen_realism.py` with v1.6 (the v1.5 run gave AUC 0.998, v1.4 0.994).
-- [ ] Spectral tilt near overhead (63–125 Hz missing, ±5 dB at 4 kHz; `ana_gen_vs_salford.py`): separate the real files' wind / background from the drone first, then decide whether blade-to-blade variation or motor tones are needed.
+- [ ] DDL array geometry for the locator (Edes: paper or authors).
+- [ ] Edes: rerun `ana_gen_realism.py` with v1.7 (v1.5 gave AUC 0.998, v1.4 0.994).
+- [ ] Generator: WSU tones too visible at 50–80 m (0.44–0.53 vs 0.22) and too faint at 80–140 m (0.11–0.14 vs 0.23); Salford tracks at 3–6° too visible for M300 / H520E / FPV. Check with turbulence on in the track script; site-dependent turbulence strength.
+- [ ] Generator: downwash pseudo-noise on a ground mic near overhead (broadband < 90 Hz); only matters for close passes.
+- [ ] FPGA front end word length: IM69D130 self-noise (−105 dBFS) is below the s16 rounding floor (−101 dBFS rms); shift the FIR output 2 bits less or carry 24 bits (`da_hw_adc.py` shows it). Needs Edes's go-ahead.
+- [ ] Beamformed detection, next: longer scenes (≥ 30 s), more seeds, generator v1.7 scenes; range sweep with the beams; direction-aware stage 2.
 - [ ] **Spectral tilt in forward flight** (now the only realism give-away): real flyovers have ~1 dB more at 50–110 and 300–400 Hz and ~0.6 dB less at 3 kHz. Try in-plane periodic loading (fit on off-axis hover mics M1, M9) and a forward-flight harmonic slope. Target: centroid (real 359 Hz, generated 458 Hz), MFCC 3.
-- [ ] M300: 2–4 kHz still 2 dB too bright on hovers (refit roll and wander jointly).
 - [ ] Motor and ESC tones.
-- [ ] Scintillation over long paths. Check against longer-range data (DDL, Western Sydney) once they are downloaded.
-- [ ] Rerun the scoreboard after each step: realism AUC (now 0.994, v1.4), and the outdated ones: Pd vs SNR on generated drones (`ana_det_on_synth.py`, last v1.1), flyover octave levels (`ana_gen_vs_salford.py`, last v1.1).
-- [ ] Stage 3 is now the hardware model `da_hw_*` (see Architecture refactor above).
+- [ ] Rerun the scoreboard after each step: realism AUC (Edes), Pd vs SNR on generated drones (`ana_det_on_synth.py`, last v1.1). Flyover octaves, Salford tracks, WSU, DDL rerun for v1.7 (24 Dec).
 - [ ] Only then: use generated audio in training, with a held-out real test set.
 
 ### Detector (`python/da_det_*`)
@@ -64,6 +58,20 @@ Manual work (hardware, recordings, downloads, decisions) is in [to-do-edes.md](t
 - [ ] Update the bit-exact model and testbench when the detector `level` feature changes.
 
 ## Done
+
+### 2026-12-24 (later)
+- [x] **Generator v1.7** (`python/generator.md` 3e):
+  - Any flight path (`Track`, `circle`, `climb`, way-points; config `flight.path`), flown with thrust-vector attitude, climb inflow → rotor speed, vortex-ring loss in descent, and controller activity. WSU blade-pass frequency in climbs 206 real / 208 generated Hz (v1.6: 168), slow descent 174 / 173 Hz.
+  - Impedance ground (Delany–Bazley, spherical wave), turbulence (scintillation, coherence loss) and a refraction shadow-zone option. Grass and turbulence are on in scene runs.
+  - Shaft-order tones (`blade_var`), forward-flight HF factor (`harm_hf_fwd`), M300 roll-off refit.
+  - `ana_gen_vs_wsu.py` flies the GPS track; `ana_gen_vs_ddl.py` flies the labelled orbits (DDL Phantom 4 tones within 1.7 dB to 160 m; visible beyond 65 m 0.20 real / 0.18 generated, v1.6 0.29).
+  - Salford octaves rms 4.5 → 3.0 dB; Salford tracks unchanged (1.3 / 1.0 dB); FPV tones at 6–12° 0.75 vs 0.67 real (v1.6 0.96).
+  - Regression reference re-recorded (plus a track case); new physics tests.
+- [x] **Hardware model** `da_hw_mic.py`, `da_hw_adc.py`, `da_hw_run.py`: capsule from the device file, FPGA CIC + FIR response (fast, 16 / 24 bit) or bit-true through `verilog/model`; levels agree within 0.01 dB.
+- [x] **Beamformed detection** (`da_det_beam.py`, `ana_det_beam.py`, `device/mics/ring16.json`, `twotier16.json`): array gain 8.6 dB (16-mic ring), 8.1 dB (two-tier), 2.2 dB (UMA-8). Rural 35 dBA: M300 to 200 m on the 16-mic beams (one mic ~150 m); 300 m not reached.
+
+### 2026-12-24
+- [x] Combined detector (`da_det_combined.py`): random forest (≥ 0.95) OR site-adaptive narrowband + stage 2 (0.8 after learning), alarm on 6 of 8 decisions. `ana_det_combined.py`: stage 2 out of fold; WSU 0 % false alarms, 89–100 % to 50 m; DDL Phantom 4 71 / 24 % at 130–160 / 160–210 m; new drone-free sounds after learning: 4–6 % of loud events alarm; generated drones in rural background: Matrice 300 191 m, H520E / FPV 161 m, Mavic 155 m (random forest alone 153 / 64 / < 30 / 64 m). `da_det_adapt.py` split into learn() / detect().
 
 ### 2026-12-18
 - [x] Realism check of v1.5 (Edes's run): AUC 0.994 → 0.998, spectral tilt a little worse. Cause: `inplane` scaled the whole unsteady load. Generator v1.6: in-plane share only on blade-pass harmonics 1–4; refitted (Mini 0.2, M300 0.4, H520E 0.6, FPV 0.8, Phantom 4 0.2, Air 3 0.4). Salford tracks at 3–25° still 1.3 dB rms; DDL, WSU and the 0–300 m sweep rerun (within 1 dB). Regression reference re-recorded.

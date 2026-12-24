@@ -1,6 +1,6 @@
 # ADL drone-sound generator: physics, checks, calibration
 
-**Version:** 1.6, 18 December 2026. Version 1.1 added periodic blade loading, rotor rpm spread and per-drone values fitted to real hovers; 1.2–1.4 time fluctuation, infrasound and high-order harmonics; **1.5 checks and fits the generator at long range and low elevation** (section 3d); **1.6 keeps the in-plane share to the low-order tones** (18 Dec).  
+**Version:** 1.7, 24 December 2026. Version 1.1 added periodic blade loading, rotor rpm spread and per-drone values fitted to real hovers; 1.2–1.4 time fluctuation, infrasound and high-order harmonics; **1.5 checks and fits the generator at long range and low elevation** (section 3d); **1.6 keeps the in-plane share to the low-order tones** (18 Dec); **1.7 flies any path with climb physics, adds impedance ground, turbulence, refraction, shaft-order tones, and the hardware model** (section 3e, 24 Dec).  
 **Files:**
 
 - Stages (since 14 Dec 2026, see `architecture.md`): `da_gen_drone.py` + `gen_lib/drones.toml`, `da_gen_kin.py`, `da_gen_src.py`, `da_gen_prop.py`, `da_gen_array.py`, `da_gen_env.py`, run by `da_gen_scene.py`; `da_gen_physic.py` re-exports them
@@ -196,10 +196,98 @@ Refitted on the Salford tracks (band level and visible tones at 6–25°): Mini 
 `inplane` scales the whole unsteady load, including the broadband turbulence and the high harmonics. Near the peak it adds 0.2–0.6 dB at all frequencies (FPV with 0.7: +1 dB below 250 Hz, +1.6–2.4 dB from 500 Hz to 4 kHz).
 
 **Still open:**
-- **Spectral tilt near overhead** (older than v1.5): against the real flyovers at closest approach the generator lacks energy at 63–125 Hz (−11 to −24 dB for Mini, FPV, H520E; part of it is wind and background in the real files) and is off by ±5 dB at 4 kHz (Mini too loud, the others too quiet). `ana_gen_vs_salford.py`.
-- **Vertical climb and descent:** in the WSU climb at 6 m/s the real tones smear into a broad hump at 150–400 Hz (up to 20 dB above the generated level there). The rotor model ignores the climb rate and the controller's rpm activity in a climb.
-- **FPV tones at range:** with `inplane` 0.7 its band level matches, but its tones are too clean (visible 96 % vs 67 % at 6–12°).
+- **(v1.7: largely resolved, section 3e)** **Spectral tilt near overhead** (older than v1.5): against the real flyovers at closest approach the generator lacks energy at 63–125 Hz (−11 to −24 dB for Mini, FPV, H520E; part of it is wind and background in the real files) and is off by ±5 dB at 4 kHz (Mini too loud, the others too quiet). `ana_gen_vs_salford.py`.
+- **(v1.7: resolved, section 3e)** **Vertical climb and descent:** in the WSU climb at 6 m/s the real tones smear into a broad hump at 150–400 Hz (up to 20 dB above the generated level there). The rotor model ignores the climb rate and the controller's rpm activity in a climb.
+- **(v1.7: mostly resolved, section 3e)** **FPV tones at range:** with `inplane` 0.7 its band level matches, but its tones are too clean (visible 96 % vs 67 % at 6–12°).
 - Each fit rests on one site and one day; the DDL array height is not published (1.5 m assumed).
+
+## 3e. Version 1.7: flight physics, propagation, shaft tones, hardware model (24 Dec)
+
+### Flight: any path, flown with the rotor physics (`da_gen_kin.Track`)
+
+- **Paths:** `Track` (cubic spline through way-points, or a smoothing spline through a log), `circle()`, `climb()`. Config: `flight.path = circle | climb | waypoints`. Straight `Path`s are unchanged (bit for bit).
+- **Thrust vector:** mass × (acceleration + g) + body drag gives the rotor axis (attitude) and the thrust at every instant. Turns, braking and speed changes tilt the drone and load the rotors as in flight.
+- **Climb and descent:** momentum theory gives the inflow (Leishman's vortex-ring fit in descent). The blade-element C_T(inflow) of a fixed-pitch rotor then gives the rotor speed, solved in closed form. `climb_gain` 0.75 is the effective share of the blade-element slope. A vortex-ring thrust loss (`vrs_*`) makes the rotors speed up in slow vertical descents; horizontal speed suppresses it.
+- **Controller activity:** rotor spread and rpm jitter × (1 + `rpm_ctrl` × activity), where activity = √((|a|/g)² + (climb / hover inflow)²) + 5 × vortex-ring loss (`rpm_ctrl` 0.35).
+- **Heading:** the flight direction when moving and the yaw in hover, blended with speed and low-passed (~1 s). Without this, GPS noise near hover flipped the heading and the rotors jumped (+50 dB artefacts, found and fixed).
+
+| WSU Air 3, blade-pass frequency (blocks < 40 m), real / generated | v1.6 (straight segments) | v1.7 |
+|---|---|---|
+| climb 4–9 m/s | 206 / 168 Hz (climb ignored) | **206 / 208 Hz** |
+| slow descent 0.75–2.5 m/s | 174 / 168 Hz | **174 / 173 Hz** |
+| fast descent 2.5–9 m/s | 180 / 168 Hz | **180 / 182 Hz** |
+| hover | 166.5 / 168 Hz | 166.5 / 170 Hz |
+
+The real climb raises the blade-pass frequency by 24 %. Rotor BPFs spread ±6 % in a climb against ±4 % in hover; `rpm_ctrl` was fitted to this. `ana_gen_vs_wsu.py` now flies the GPS track itself (`--straight` = the v1.6 method).
+
+### Propagation (`da_gen_prop.py`)
+
+- **Impedance ground** (`ground_sigma`, kPa s/m²): Delany–Bazley impedance and the spherical-wave reflection coefficient with the ground wave, following the geometry in time. Check: the classic 1 m / 1.2 m / 100 m grass case gives −19.8 dB at 500 Hz and +5.7 dB at 63 Hz (Embleton), and rigid ground for a huge resistivity. At 30 m height and 200 m range over grass, |Q| is 0.45–0.6 at 250 Hz–1 kHz, where the constant 0.8 overstated the reflection.
+- **Turbulence** (`turb_mu2`, `turb_L`, `turb_v`; Gaussian model):
+  - a travel-time fluctuation per path, which de-correlates the direct and ground paths, and mic from mic, at high frequency and long range;
+  - log-amplitude fading per path, saturating at Rayleigh;
+  - mean energy kept (test: 0.99 / 0.98 at 500 Hz / 2 kHz);
+  - coherence of two mics 0.5 m apart at 2 kHz, 155 m: 0.65 at μ² = 2·10⁻⁶;
+  - its own random generator, so the scene's other draws are unchanged.
+- **Refraction** (`refr_wind`, `refr_wind_dir_deg`, `refr_temp_b`; off by default): an engineering shadow-zone model for upwind or sunny-day lapse. It is an uncertainty band, not a solved field:
+  - shadow boundary from the grazing ray in a log profile;
+  - attenuation up to 25 dB beyond it, growing with frequency.
+  - Example: 5 m/s upwind with the drone at 30 m puts the shadow at 188 m. At 300 m that costs 13 dB at 500 Hz, which matters for the 300 m question.
+- **Defaults:** the `Options` library defaults stay off (constant ground 0.8, no turbulence), so existing calls reproduce. **Scene runs (`da_gen_config`) now use grass (200) and μ² = 2·10⁻⁶.**
+
+| DDL Phantom 4 (labelled orbits), tone level real − generated, worst bin to 160 m | visible beyond 65 m, real / generated |
+|---|---|
+| v1.6 hover per bin: − | 0.20 / 0.29 |
+| v1.7 orbit tracks, constant ground: 2.6 dB | 0.20 / 0.21 |
+| v1.7 + grass + turbulence: **1.7 dB** | 0.20 / 0.18 |
+
+The DDL Phantom flies 3.5 m/s orbits of 100 m. `ana_gen_vs_ddl.py` now flies the clip labels (`--hover` = v1.6).
+
+### Source
+
+- **Blade-to-blade load difference** (`blade_var`) breaks the B-fold symmetry, so shaft-order tones appear between the blade-pass harmonics. It has its own random generator.
+  - Fitted on the Salford hovers: shaft tones −18…−22 dB re neighbouring BPF harmonics. M300 0.1 (gen −19.3 / −20.0 vs real −19.4 / −19.6), H520E 0.12.
+  - Consumer folding props (Mini, Mavic, Mini 2, Air 3, Phantom 4) 0.035: 0.1 put WSU 80–100 Hz 9 dB too high.
+  - FPV 0.03 (3 blades; Salford 250 Hz octave).
+  - This fills the H520E 63 Hz octave (−23.7 → +4 dB) and the Mini 125 Hz octave.
+- **High-order harmonics in forward flight** (`harm_hf_fwd`, dB at 15 m/s re hover): M300 +3, H520E +3, FPV +6, Mini −6, from the Salford flyover 2–4 kHz octaves. The 1-s peak-octave comparison varies ±3–5 dB between seeds, so these are coarse.
+- **M300 `harm_hf_roll`** 3.0 → 7.5: its hover 2–4 kHz tilt was 2.3 dB too bright (now −7.5 dB, as real).
+
+**Salford flyovers at closest approach** (`ana_gen_vs_salford.py`, v1.7 presets), generated − real, dB:
+
+| Drone | 63 | 125 | 250 | 500 | 1k | 2k | 4k |
+|---|---|---|---|---|---|---|---|
+| M300 | −4.8 | +3.2 | −0.1 | +2.5 | +2.1 | −2.5 | −5.1 |
+| Mini 3 Pro | −19.9* | −5.1 | −2.7 | +2.4 | +2.2 | +0.3 | −0.4 |
+| FPV | −20.7* | −6.1 | +3.7 | +5.2 | +0.8 | −3.9 | −3.0 |
+| H520E | +4.0 | +0.3 | −0.7 | +2.8 | +3.1 | +0.1 | −3.3 |
+
+\* real level within 3 dB of the background (wind). **rms over 125 Hz–2 kHz: 3.0 dB (v1.6: 4.5 dB).**
+
+**Salford tracks** (`ana_gen_vs_salford_track.py`): band level real − generated rms 1.3 dB (mean +0.6) at 3–25° and 1.0 dB at 25–90°, unchanged from v1.6. **FPV tones at range:** visible at 6–12° 0.67 real / 0.75 generated (v1.6: 0.96). At 3–6° the generated tones are still too visible for M300 and H520E (0.48–0.49 vs 0.18–0.19) and FPV (0.84 vs 0.58). This run has no turbulence; scene runs have it on.
+
+### What the 63–125 Hz gap near overhead was
+
+Background subtraction on the Salford files (peak second against the quietest second):
+- Mini and FPV 63 Hz: the real level is within 3 dB of the background, so it is wind, not drone.
+- Mini 125 Hz is only 8 dB above background.
+- Below 90 Hz the real flyovers are broadband (peak/median < 3 dB) and rise toward 30 Hz: wind and rotor downwash on the ground-plate mic.
+- The tonal part (shaft orders) is now modelled. The broadband downwash pseudo-noise near overhead is not; it is irrelevant beyond ~30 m.
+
+### Hardware model (`da_hw_mic.py`, `da_hw_adc.py`, `da_hw_run.py`)
+
+- **Capsule** (from the device file): sensitivity, ±tolerance per capsule, low-frequency roll-off, self-noise (A-weighted level checked: 25.1 dBA for a 25 dBA capsule), clipping at full scale.
+- **Converter `fast`:** the FPGA CIC4/48 + 48-tap FIR response, computed from `verilog/rom/adl_fir.hex` (−0.17 dB at 3.5 kHz, −0.22 dB at 4 kHz, as in `adl_fpga.md`). Word length from the device file: 24 bit for the UMA-8, 16 bit for the FPGA.
+- **Converter `bitexact`:** through `verilog/model/adl_model.py`. The level agrees with `fast` within 0.01 dB.
+- `_pa.wav` → counts WAV + `_hw.json`. Reads no generator JSON (`test_separation.py` passes).
+- **Finding:** IM69D130 self-noise is −105 dBFS, below the FPGA's s16 rounding floor (−101 dBFS rms). The 16-bit path is quantisation-limited by ~4 dB in quiet backgrounds. Shifting the FIR output 2 bits less (+12 dB; drones never approach the 130 dB AOP) or a 24-bit path would fix it.
+
+**Still open after v1.7:**
+- WSU tones at 50–80 m are too visible (generated 0.44–0.53 vs real 0.22), while at 80–140 m they are too faint (0.11–0.14 vs 0.23).
+- Turbulence μ² and ground σ are one value for every site.
+- Downwash pseudo-noise near overhead is not modelled.
+- Refraction is a band, not a solved field.
+- The realism test has to be rerun (`ana_gen_realism.py`).
 
 ## 4. Independent check: real flyovers (`ana_gen_vs_salford.py`)
 
@@ -308,14 +396,11 @@ Turbulent wind pressure on the microphone / ground plate. Spectrum (1 + (f/2 Hz)
 
 1. **Fitted values:** six per drone, fitted on 1–3 hovers on one day at one site; fpv's `ct` and m300's `turb_fwd` from one flyover set each. Other propellers, payloads or wind will differ. Mavic and the fpv loading are not fitted.
 2. **In-plane loading is one number per drone** (`inplane`, v1.5, section 3d): it is fitted on band levels along the Salford tracks, not derived from the blade aerodynamics. Before v1.5 the unsteady loading was axial only and the tones faded too fast toward the horizon.
-3. **No motor tones:** no electromagnetic tones and no motor or gearbox noise.
-4. **Time fluctuation is fitted on hovers only** (`load_mod`, 1–3 recordings per drone, no-wind day). Atmospheric scintillation over long paths is not modelled; at 10 m it is small, at 100 m+ it is not.
+3. **No motor tones:** no electromagnetic tones and no motor or gearbox noise. Shaft-order tones from blade differences are modelled since v1.7 (`blade_var`).
+4. **Time fluctuation is fitted on hovers only** (`load_mod`, 1–3 recordings per drone, no-wind day). Atmospheric scintillation is modelled since v1.7 (`turb_mu2`), with one generic strength.
 5. **Quadrupole noise is neglected,** which is fine at tip Mach numbers of 0.14–0.27.
-6. **Simplified propagation:**
-   - flat ground with one real reflection coefficient;
-   - no refraction;
-   - no turbulence scattering.
-7. **Flight paths:** only straight lines and hover.
+6. **Simplified propagation:** flat ground (impedance ground since v1.7); refraction only as an engineering shadow-zone band (v1.7); turbulence as a Gaussian model with one strength (v1.7).
+7. **Flight paths:** any path since v1.7 (`Track`). Along a Track the blade-load distribution uses the mean forward speed; thrust, torque, axis and rotor speed follow the flight.
 8. **Detector note (not a generator limit):** the detector's `level` feature sums every FFT bin, so wind infrasound below 20 Hz drives its `level_std` in real outdoor recordings. Computing the level over 50–4000 Hz (as the other features do) would make the detector more robust to wind. That change touches the Verilog feature engine too.
 
 ## 8. Next steps (in order of the realism test)
@@ -326,4 +411,5 @@ Turbulent wind pressure on the microphone / ground plate. Spectrum (1 + (f/2 Hz)
 4. ~~High-frequency fluctuation~~ (v1.4: `harm_hf_*`). **Forward-flight tilt** remains the main give-away: real flyovers have ~1 dB more at 50–110 Hz and 300–400 Hz and ~0.6 dB less at 3 kHz than the hover-fitted model. Candidates: in-plane loading (item 5), blade-to-blade mismatch (shaft-rate tones; not clearly visible in the hovers), forward-flight harmonic slope.
 5. ~~In-plane periodic loading~~ (v1.5: `inplane`, fitted on the Salford tracks down to 4°). Still open: motor tones; climb and descent (WSU); FPV tones too clean at range.
 6. **Repeat the scoreboard:** realism AUC, Pd vs SNR on generated drones, and octave levels. Only then use generated audio in training, with a held-out real test set.
-7. **Stage 3, `da_gen_apply_adc.py`:** microphone response, PDM output and FPGA test vectors.
+7. ~~Stage 3, hardware model~~ (v1.7: `da_hw_mic.py`, `da_hw_adc.py`, `da_hw_run.py`).
+8. ~~Climb and descent, scintillation, ground impedance, refraction, shaft tones~~ (v1.7, section 3e). Next: rerun the realism test; WSU tone visibility at 50–140 m.

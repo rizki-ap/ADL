@@ -28,12 +28,12 @@ Outputs (python/gen_fig/):
     validation_windows_<version>.csv   one row per window, shared columns (COLS)
     validation_<version>.md / .tex     main table (band level) + tone table
     validation_<version>.png           band error and tone visibility vs elevation, one line per drone
-    validation_v14_vs_v15.md           when both versions are given: what in-plane loading changed
+    validation_v14_vs_v16.md           when both versions are given: what in-plane loading changed
 
 Usage (from D:\GitHub\ADL):
-    python python\ana_gen_validation.py                         (v15 and v14, default file tags)
-    python python\ana_gen_validation.py --version v15
-    python python\ana_gen_validation.py --tags v15:salford=salford_track,wsu=wsu_compare,ddl=ddl_compare
+    python python\ana_gen_validation.py                         (v16 and v14, default file tags)
+    python python\ana_gen_validation.py --version v16
+    python python\ana_gen_validation.py --tags v16:salford=salford_track,wsu=wsu_compare,ddl=ddl_compare
 """
 import argparse
 import csv
@@ -50,8 +50,9 @@ VIS_DB = 6.0                      # visible: >= 6 dB above the real floor
 BAND = (100.0, 4000.0)
 SPL = 93.979   # dB re 1 Pa^2 -> dB SPL (re (20 uPa)^2)
 
-# default result files per generator version (gen_fig/<tag>.json)
-TAGS = {"v15": {"salford": "salford_track", "wsu": "wsu_compare", "ddl": "ddl_compare"},
+# default result files per generator version (gen_fig/<tag>.json). The un-suffixed files always hold the
+# newest generator run: v1.6 since 18 Dec 2026 (they were v1.5 on 17 Dec). Rename the key when it is rerun.
+TAGS = {"v16": {"salford": "salford_track", "wsu": "wsu_compare", "ddl": "ddl_compare"},
         "v14": {"salford": "salford_track_v14", "wsu": "wsu_compare_v14", "ddl": "ddl_compare_inplane0"}}
 
 # where each drone's fitted values came from. "fit" = this data set was used to fit it (inplane,
@@ -316,7 +317,7 @@ def plot(windows, groups, fn, version):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    ap.add_argument("--version", nargs="+", default=["v15", "v14"], help="versions to tabulate (keys of TAGS)")
+    ap.add_argument("--version", nargs="+", default=["v16", "v14"], help="versions to tabulate (keys of TAGS)")
     ap.add_argument("--tags", action="append", default=[],
                     help="override files: version:salford=tag,wsu=tag,ddl=tag (a missing data set is skipped)")
     ap.add_argument("--fig", default=os.path.join(HERE, "gen_fig"))

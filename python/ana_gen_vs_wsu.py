@@ -3,8 +3,9 @@ ana_gen_vs_wsu.py - the generator against a real flight at 8-130 m: Western Sydn
 
 Analysis script (uses both the generator and real data). For every 1 s block of the flight:
   real       9 microphones (3 legs x heights 1.12 / 0.77 / 0.42 m), PSD averaged over them
-  generated  the same block re-created: drone position and velocity from the GPS log (array
-             pose from ana_loc_wsu.py), straight-line segment, preset 'air3', 3 microphones
+  generated  the same block re-created: the drone's GPS track (array pose from ana_loc_wsu.py;
+             v1.7: the track itself, so climbs, descents and braking are flown with the rotor
+             physics; --straight = one straight segment per block, the v1.6 method), preset 'air3', 3 microphones
              (one leg, same heights), air 25 C / 60 %, grass ground 0.8
 Measured on both with the same estimator:
   * blade-pass harmonics k = 1..10: power within +-2.5 % of k*f0 above the local floor
@@ -66,7 +67,7 @@ def harmonics(f, S, f0, k_max=K_MAX):
     return np.array(out), np.array(floor)
 
 
-def estimate_f0(f, S, lo=140.0, hi=200.0):
+def estimate_f0(f, S, lo=140.0, hi=235.0):
     best, f0b = -np.inf, None
     L = np.log(S + 1e-30)
     for f0 in np.arange(lo, hi, 0.25):
@@ -90,15 +91,20 @@ def third_octaves(f, S, lo=50, hi=6300):
 
 # ---------------------------------------------------------------- generated blocks
 def sim_block(job):
-    i, start, vel, yaw, mics, opts, cache = job
+    i, start, vel, yaw, mics, opts, cache, track = job
     fn = os.path.join(cache, f"b{i:03d}.npz") if cache else None
     if fn and os.path.exists(fn):
         z = np.load(fn)
         return z["p"], float(z["bpf"])
     import da_gen_physic as phys
-    from da_gen_kin import Path
+    from da_gen_kin import Path, Track
     opt = phys.Options(seed=i, **opts)
-    res = phys.simulate(phys.PRESETS["air3"], Path(np.array(start), np.array(vel), yaw), np.array(mics), 1.0,
+    if track is not None:                          # v1.7: the GPS track itself (climbs, turns, braking)
+        tt, xyz = np.array(track[0]), np.array(track[1])
+        path = Track(tt, xyz, yaw_deg=np.degrees(yaw), smooth=0.1)
+    else:
+        path = Path(np.array(start), np.array(vel), yaw)
+    res = phys.simulate(phys.PRESETS["air3"], path, np.array(mics), 1.0,
                         phys.Air(25, 60), opt, progress=lambda *a: None)
     if fn:
         np.savez(fn, p=res.p, bpf=np.mean(res.truth["bpf_hz"]))
@@ -114,6 +120,8 @@ def main():
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--cache", default=None, help="folder for the generated blocks (reuse between runs)")
     ap.add_argument("--tag", default="wsu_compare")
+    ap.add_argument("--straight", action="store_true",
+                    help="re-create each block as a straight segment (v1.6 method) instead of the GPS track")
     ap.add_argument("--fig", default=os.path.join(HERE, "gen_fig"))
     a = ap.parse_args()
     opts = {}
@@ -155,8 +163,13 @@ def main():
         rng = float(np.linalg.norm(r_vec))
         el = float(np.degrees(np.arcsin(r_vec[2] / rng)))
         yaw = float(np.arctan2(vel[1], vel[0])) if np.linalg.norm(vel[:2]) > 0.3 else 0.0
+        track = None
+        if not a.straight:
+            m = (t_log > tl - 4) & (t_log < tl + 5)
+            track = ((t_log[m] - tl).tolist(), to_array(D_log[m]).tolist())
+            track[1][:] = [[x, y, max(z, 0.3)] for x, y, z in track[1]]
         jobs.append((i, start.tolist(), vel.tolist(), yaw, pos[SIM_IDX].tolist(), opts,
-                     a.cache))
+                     a.cache, track))
         geo.append((ta, rng, el, float(np.linalg.norm(vel[:2])), float(vel[2])))
     if a.cache:
         os.makedirs(a.cache, exist_ok=True)
@@ -224,6 +237,19 @@ def main():
         med = [np.nanmedian(R[m, k]) if np.isfinite(R[m, k]).sum() >= 3 else np.nan for k in range(K_MAX)]
         summary["by_elevation"][f"{lo}-{hi}"] = {"n": int(m.sum()), "median_db": med}
         print(f"{lo:3d}-{hi:<4d} {m.sum():3d}   " + " ".join(f"{v:5.1f}" if np.isfinite(v) else "    ." for v in med))
+    # blade-pass frequency against climb rate (blocks < 40 m, where both estimates are reliable)
+    vz_ = np.array([r["v_z"] for r in rows])
+    vh_ = np.array([r["v_h"] for r in rows])
+    f0r_ = np.array([r["f0_real"] for r in rows])
+    f0g_ = np.array([r["f0_gen"] for r in rows])
+    summary["f0_by_climb"] = {}
+    print("\nBlade-pass frequency vs climb rate (blocks < 40 m, horizontal speed < 1 m/s), median Hz real / generated")
+    for lo, hi in ((-9, -2.5), (-2.5, -0.75), (-0.75, 0.75), (0.75, 4), (4, 9)):
+        m = (vz_ >= lo) & (vz_ < hi) & (rngs < 40) & (vh_ < 1)
+        if m.sum() >= 2:
+            fr_, fg_ = float(np.median(f0r_[m])), float(np.median(f0g_[m]))
+            summary["f0_by_climb"][f"{lo}..{hi}"] = {"n": int(m.sum()), "real": fr_, "gen": fg_}
+            print(f"  v_z {lo:+5.2f}..{hi:+5.2f} m/s  n {m.sum():3d}  {fr_:6.1f} / {fg_:6.1f}")
     tot = np.nanmedian(R[:, :6], axis=1)
     fin = np.isfinite(tot)
     if fin.sum() > 5:

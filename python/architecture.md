@@ -55,12 +55,12 @@ Kept for compatibility:
 
 The flight stage feeds the source stage: rotor speeds and the attitude set the blade loads, so movement and sound stay physically linked.
 
-## 3. Hardware model (`da_hw_*`, next)
+## 3. Hardware model (`da_hw_*`, v1.7: first version)
 
 | Module | What |
 |---|---|
 | `da_hw_mic.py` | Pa → capsule output: sensitivity (dBFS/Pa or V/Pa), self-noise, low-frequency roll-off, frequency response, overload clipping; parameters from the device file's capsule entry |
-| `da_hw_adc.py` | PDM mics: sigma-delta bitstream (order and clock from config) → CIC → FIR → fixed-point counts, bit-exact with `verilog/` (reuses the existing bit-exact model). Analog mics: preamp gain → ADC quantisation |
+| `da_hw_adc.py` | `fast`: the FPGA's CIC4/48 + FIR response, rounding to the device's word length (16 bit FPGA, 24 bit UMA-8). `bitexact`: sigma-delta stimulus → CIC → FIR through `verilog/model/adl_model.py`. Analog mics: not yet |
 | `da_hw_run.py` | `_pa.wav` → counts WAV + `_hw.json` |
 
 ## 4. Detector stages (next)

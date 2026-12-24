@@ -1,0 +1,170 @@
+{
+ "name": "ring16",
+ "title": "Candidate: 16-mic flat ring, r 0.75 m, irregular angles (+-8 deg jitter)",
+ "frame": "array frame: origin at the ring centre, z up; azimuth from +x towards +y",
+ "mics": [
+  {
+   "ch": 1,
+   "name": "M1",
+   "xyz_m": [
+    0.75,
+    0.0025,
+    0.0
+   ]
+  },
+  {
+   "ch": 2,
+   "name": "M2",
+   "xyz_m": [
+    0.6514,
+    0.3717,
+    0.0
+   ]
+  },
+  {
+   "ch": 3,
+   "name": "M3",
+   "xyz_m": [
+    0.5803,
+    0.4751,
+    0.0
+   ]
+  },
+  {
+   "ch": 4,
+   "name": "M4",
+   "xyz_m": [
+    0.1982,
+    0.7233,
+    0.0
+   ]
+  },
+  {
+   "ch": 5,
+   "name": "M5",
+   "xyz_m": [
+    0.0394,
+    0.749,
+    0.0
+   ]
+  },
+  {
+   "ch": 6,
+   "name": "M6",
+   "xyz_m": [
+    -0.2721,
+    0.6989,
+    0.0
+   ]
+  },
+  {
+   "ch": 7,
+   "name": "M7",
+   "xyz_m": [
+    -0.5766,
+    0.4796,
+    0.0
+   ]
+  },
+  {
+   "ch": 8,
+   "name": "M8",
+   "xyz_m": [
+    -0.6854,
+    0.3045,
+    0.0
+   ]
+  },
+  {
+   "ch": 9,
+   "name": "M9",
+   "xyz_m": [
+    -0.7499,
+    -0.0104,
+    0.0
+   ]
+  },
+  {
+   "ch": 10,
+   "name": "M10",
+   "xyz_m": [
+    -0.7246,
+    -0.1934,
+    0.0
+   ]
+  },
+  {
+   "ch": 11,
+   "name": "M11",
+   "xyz_m": [
+    -0.4915,
+    -0.5665,
+    0.0
+   ]
+  },
+  {
+   "ch": 12,
+   "name": "M12",
+   "xyz_m": [
+    -0.2796,
+    -0.6959,
+    0.0
+   ]
+  },
+  {
+   "ch": 13,
+   "name": "M13",
+   "xyz_m": [
+    -0.0356,
+    -0.7492,
+    0.0
+   ]
+  },
+  {
+   "ch": 14,
+   "name": "M14",
+   "xyz_m": [
+    0.3418,
+    -0.6676,
+    0.0
+   ]
+  },
+  {
+   "ch": 15,
+   "name": "M15",
+   "xyz_m": [
+    0.5004,
+    -0.5587,
+    0.0
+   ]
+  },
+  {
+   "ch": 16,
+   "name": "M16",
+   "xyz_m": [
+    0.6891,
+    -0.296,
+    0.0
+   ]
+  }
+ ],
+ "channels_in_file": 16,
+ "unused_channels": [],
+ "detector_channel": 1,
+ "geometry_status": "DESIGN CANDIDATE (simulation only); angles drawn once with a fixed seed",
+ "capsule": {
+  "part": "Infineon IM69D130",
+  "type": "MEMS, PDM, bottom port, omnidirectional",
+  "sensitivity_dbfs_at_94db_spl": -36.0,
+  "snr_dba": 69.0,
+  "self_noise_dba_spl": 25.0,
+  "aop_db_spl": 130.0,
+  "full_scale_db_spl": 130.0,
+  "response": "datasheet: flat 28 Hz LFRO - 10 kHz",
+  "sensitivity_status": "datasheet values; prototype capsule (array_design.md section 6)"
+ },
+ "sources": [
+  "device/array_design.md sections 4-6",
+  "Infineon IM69D130 datasheet (sensitivity -36 dBFS, SNR 69 dB(A), AOP 130 dB SPL)"
+ ]
+}

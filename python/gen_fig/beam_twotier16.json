@@ -1,0 +1,1278 @@
+{
+ "gain": [
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "h520e",
+   "dist": 100,
+   "h": 30,
+   "gain_db": 7.735925363781327
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "h520e",
+   "dist": 100,
+   "h": 60,
+   "gain_db": 7.750128925545648
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "h520e",
+   "dist": 150,
+   "h": 30,
+   "gain_db": 8.292541105743606
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "h520e",
+   "dist": 150,
+   "h": 60,
+   "gain_db": 7.422240652511814
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "h520e",
+   "dist": 200,
+   "h": 30,
+   "gain_db": 8.398624695529366
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "h520e",
+   "dist": 200,
+   "h": 60,
+   "gain_db": 7.585791951096121
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "h520e",
+   "dist": 250,
+   "h": 30,
+   "gain_db": 8.306454300526072
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "h520e",
+   "dist": 250,
+   "h": 60,
+   "gain_db": 7.924403420626377
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "h520e",
+   "dist": 300,
+   "h": 30,
+   "gain_db": 8.432883877494255
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "h520e",
+   "dist": 300,
+   "h": 60,
+   "gain_db": 8.102981406618413
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "m300",
+   "dist": 100,
+   "h": 30,
+   "gain_db": 8.200162606567309
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "m300",
+   "dist": 100,
+   "h": 60,
+   "gain_db": 7.49822561267933
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "m300",
+   "dist": 150,
+   "h": 30,
+   "gain_db": 8.425578842756446
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "m300",
+   "dist": 150,
+   "h": 60,
+   "gain_db": 7.864025619020918
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "m300",
+   "dist": 200,
+   "h": 30,
+   "gain_db": 8.650831037870724
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "m300",
+   "dist": 200,
+   "h": 60,
+   "gain_db": 8.059222117673427
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "m300",
+   "dist": 250,
+   "h": 30,
+   "gain_db": 8.544003977912014
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "m300",
+   "dist": 250,
+   "h": 60,
+   "gain_db": 8.314662117944007
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "m300",
+   "dist": 300,
+   "h": 30,
+   "gain_db": 8.633930352173838
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "m300",
+   "dist": 300,
+   "h": 60,
+   "gain_db": 8.44312120376218
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "mavic",
+   "dist": 100,
+   "h": 30,
+   "gain_db": 7.604998972057352
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "mavic",
+   "dist": 100,
+   "h": 60,
+   "gain_db": 7.857151563253874
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "mavic",
+   "dist": 150,
+   "h": 30,
+   "gain_db": 8.142026313042802
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "mavic",
+   "dist": 150,
+   "h": 60,
+   "gain_db": 7.536747626276178
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "mavic",
+   "dist": 200,
+   "h": 30,
+   "gain_db": 8.416386852714556
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "mavic",
+   "dist": 200,
+   "h": 60,
+   "gain_db": 7.5350088053573465
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "mavic",
+   "dist": 250,
+   "h": 30,
+   "gain_db": 8.369141893979178
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "mavic",
+   "dist": 250,
+   "h": 60,
+   "gain_db": 7.758291598130582
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "mavic",
+   "dist": 300,
+   "h": 30,
+   "gain_db": 8.494934923659695
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "drone": "mavic",
+   "dist": 300,
+   "h": 60,
+   "gain_db": 8.023379811312143
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "h520e",
+   "dist": 100,
+   "h": 30,
+   "gain_db": 7.6536730369300106
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "h520e",
+   "dist": 100,
+   "h": 60,
+   "gain_db": 7.669699048149123
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "h520e",
+   "dist": 150,
+   "h": 30,
+   "gain_db": 8.21732316553695
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "h520e",
+   "dist": 150,
+   "h": 60,
+   "gain_db": 7.344165182132213
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "h520e",
+   "dist": 200,
+   "h": 30,
+   "gain_db": 8.321497904817845
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "h520e",
+   "dist": 200,
+   "h": 60,
+   "gain_db": 7.5098272778860355
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "h520e",
+   "dist": 250,
+   "h": 30,
+   "gain_db": 8.229876845974852
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "h520e",
+   "dist": 250,
+   "h": 60,
+   "gain_db": 7.849913466874102
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "h520e",
+   "dist": 300,
+   "h": 30,
+   "gain_db": 8.356536287775395
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "h520e",
+   "dist": 300,
+   "h": 60,
+   "gain_db": 8.028779951007163
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "m300",
+   "dist": 100,
+   "h": 30,
+   "gain_db": 8.119711910102053
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "m300",
+   "dist": 100,
+   "h": 60,
+   "gain_db": 7.417217357284588
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "m300",
+   "dist": 150,
+   "h": 30,
+   "gain_db": 8.346169842485473
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "m300",
+   "dist": 150,
+   "h": 60,
+   "gain_db": 7.785346971444041
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "m300",
+   "dist": 200,
+   "h": 30,
+   "gain_db": 8.574924764299245
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "m300",
+   "dist": 200,
+   "h": 60,
+   "gain_db": 7.982422556956081
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "m300",
+   "dist": 250,
+   "h": 30,
+   "gain_db": 8.466262050270377
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "m300",
+   "dist": 250,
+   "h": 60,
+   "gain_db": 8.237849302865069
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "m300",
+   "dist": 300,
+   "h": 30,
+   "gain_db": 8.555223060901676
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "m300",
+   "dist": 300,
+   "h": 60,
+   "gain_db": 8.367084160132737
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "mavic",
+   "dist": 100,
+   "h": 30,
+   "gain_db": 7.524392316490469
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "mavic",
+   "dist": 100,
+   "h": 60,
+   "gain_db": 7.776366525391657
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "mavic",
+   "dist": 150,
+   "h": 30,
+   "gain_db": 8.0670494919348
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "mavic",
+   "dist": 150,
+   "h": 60,
+   "gain_db": 7.45965773346874
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "mavic",
+   "dist": 200,
+   "h": 30,
+   "gain_db": 8.343121741523229
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "mavic",
+   "dist": 200,
+   "h": 60,
+   "gain_db": 7.459495110433902
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "mavic",
+   "dist": 250,
+   "h": 30,
+   "gain_db": 8.290281150272993
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "mavic",
+   "dist": 250,
+   "h": 60,
+   "gain_db": 7.682565223586103
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "mavic",
+   "dist": 300,
+   "h": 30,
+   "gain_db": 8.420108037181418
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "drone": "mavic",
+   "dist": 300,
+   "h": 60,
+   "gain_db": 7.944281280054426
+  }
+ ],
+ "detect": [
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 100,
+   "h": 30,
+   "slant": 104.12012293500234,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 100,
+   "h": 60,
+   "slant": 116.1077086157504,
+   "hit_beams": 1.0,
+   "hit_ref": 1.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 150,
+   "h": 30,
+   "slant": 152.7776161615307,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 150,
+   "h": 60,
+   "slant": 161.1862276995153,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 200,
+   "h": 30,
+   "slant": 202.09156340629363,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 200,
+   "h": 60,
+   "slant": 208.5209821576716,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 250,
+   "h": 30,
+   "slant": 251.67637950352037,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 250,
+   "h": 60,
+   "slant": 256.86767021172597,
+   "hit_beams": 0.5,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 300,
+   "h": 30,
+   "slant": 301.3984074277766,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 300,
+   "h": 60,
+   "slant": 305.74662712775756,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 100,
+   "h": 30,
+   "slant": 104.12012293500234,
+   "hit_beams": 1.0,
+   "hit_ref": 1.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 100,
+   "h": 60,
+   "slant": 116.1077086157504,
+   "hit_beams": 1.0,
+   "hit_ref": 0.5
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 150,
+   "h": 30,
+   "slant": 152.7776161615307,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 150,
+   "h": 60,
+   "slant": 161.1862276995153,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 200,
+   "h": 30,
+   "slant": 202.09156340629363,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 200,
+   "h": 60,
+   "slant": 208.5209821576716,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 250,
+   "h": 30,
+   "slant": 251.67637950352037,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 250,
+   "h": 60,
+   "slant": 256.86767021172597,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 300,
+   "h": 30,
+   "slant": 301.3984074277766,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 300,
+   "h": 60,
+   "slant": 305.74662712775756,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 100,
+   "h": 30,
+   "slant": 104.12012293500234,
+   "hit_beams": 0.5,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 100,
+   "h": 60,
+   "slant": 116.1077086157504,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 150,
+   "h": 30,
+   "slant": 152.7776161615307,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 150,
+   "h": 60,
+   "slant": 161.1862276995153,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 200,
+   "h": 30,
+   "slant": 202.09156340629363,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 200,
+   "h": 60,
+   "slant": 208.5209821576716,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 250,
+   "h": 30,
+   "slant": 251.67637950352037,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 250,
+   "h": 60,
+   "slant": 256.86767021172597,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 300,
+   "h": 30,
+   "slant": 301.3984074277766,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 35.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 300,
+   "h": 60,
+   "slant": 305.74662712775756,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 100,
+   "h": 30,
+   "slant": 104.12012293500234,
+   "hit_beams": 0.5,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 100,
+   "h": 60,
+   "slant": 116.1077086157504,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 150,
+   "h": 30,
+   "slant": 152.7776161615307,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 150,
+   "h": 60,
+   "slant": 161.1862276995153,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 200,
+   "h": 30,
+   "slant": 202.09156340629363,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 200,
+   "h": 60,
+   "slant": 208.5209821576716,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 250,
+   "h": 30,
+   "slant": 251.67637950352037,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 250,
+   "h": 60,
+   "slant": 256.86767021172597,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 300,
+   "h": 30,
+   "slant": 301.3984074277766,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "h520e",
+   "dist": 300,
+   "h": 60,
+   "slant": 305.74662712775756,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 100,
+   "h": 30,
+   "slant": 104.12012293500234,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 100,
+   "h": 60,
+   "slant": 116.1077086157504,
+   "hit_beams": 1.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 150,
+   "h": 30,
+   "slant": 152.7776161615307,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 150,
+   "h": 60,
+   "slant": 161.1862276995153,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 200,
+   "h": 30,
+   "slant": 202.09156340629363,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 200,
+   "h": 60,
+   "slant": 208.5209821576716,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 250,
+   "h": 30,
+   "slant": 251.67637950352037,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 250,
+   "h": 60,
+   "slant": 256.86767021172597,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 300,
+   "h": 30,
+   "slant": 301.3984074277766,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "m300",
+   "dist": 300,
+   "h": 60,
+   "slant": 305.74662712775756,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 100,
+   "h": 30,
+   "slant": 104.12012293500234,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 100,
+   "h": 60,
+   "slant": 116.1077086157504,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 150,
+   "h": 30,
+   "slant": 152.7776161615307,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 150,
+   "h": 60,
+   "slant": 161.1862276995153,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 200,
+   "h": 30,
+   "slant": 202.09156340629363,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 200,
+   "h": 60,
+   "slant": 208.5209821576716,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 250,
+   "h": 30,
+   "slant": 251.67637950352037,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 250,
+   "h": 60,
+   "slant": 256.86767021172597,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 300,
+   "h": 30,
+   "slant": 301.3984074277766,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  },
+  {
+   "array": "twotier16",
+   "level": 45.0,
+   "seed": 0,
+   "drone": "mavic",
+   "dist": 300,
+   "h": 60,
+   "slant": 305.74662712775756,
+   "hit_beams": 0.0,
+   "hit_ref": 0.0
+  }
+ ],
+ "false_hits": {
+  "twotier16|35|0": {
+   "beams": 0.0,
+   "ref": 0.0
+  },
+  "twotier16|45|0": {
+   "beams": 0.0,
+   "ref": 0.0
+  }
+ },
+ "summary": {
+  "twotier16|35|m300|100": [
+   0.75,
+   1.0
+  ],
+  "twotier16|35|m300|150": [
+   0.0,
+   1.0
+  ],
+  "twotier16|35|m300|200": [
+   0.0,
+   1.0
+  ],
+  "twotier16|35|m300|250": [
+   0.0,
+   0.5
+  ],
+  "twotier16|35|m300|300": [
+   0.0,
+   0.0
+  ],
+  "twotier16|35|h520e|100": [
+   0.5,
+   1.0
+  ],
+  "twotier16|35|h520e|150": [
+   0.0,
+   1.0
+  ],
+  "twotier16|35|h520e|200": [
+   0.0,
+   0.0
+  ],
+  "twotier16|35|h520e|250": [
+   0.0,
+   0.25
+  ],
+  "twotier16|35|h520e|300": [
+   0.0,
+   0.5
+  ],
+  "twotier16|35|mavic|100": [
+   0.0,
+   0.75
+  ],
+  "twotier16|35|mavic|150": [
+   0.0,
+   0.5
+  ],
+  "twotier16|35|mavic|200": [
+   0.0,
+   0.5
+  ],
+  "twotier16|35|mavic|250": [
+   0.0,
+   0.0
+  ],
+  "twotier16|35|mavic|300": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|m300|100": [
+   0.0,
+   0.5
+  ],
+  "twotier16|45|m300|150": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|m300|200": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|m300|250": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|m300|300": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|h520e|100": [
+   0.0,
+   0.75
+  ],
+  "twotier16|45|h520e|150": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|h520e|200": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|h520e|250": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|h520e|300": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|mavic|100": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|mavic|150": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|mavic|200": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|mavic|250": [
+   0.0,
+   0.0
+  ],
+  "twotier16|45|mavic|300": [
+   0.0,
+   0.0
+  ]
+ }
+}

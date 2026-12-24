@@ -35,6 +35,8 @@ class SourceParams:
     turb_fwd: float
     harm_lo_cut: float = 0.0
     inplane: float = 0.0
+    blade_var: float = 0.0
+    hf_gain: float = 1.0        # amplitude factor on the high-order harmonics in forward flight (v1.7)
 
 
 def source_params(spec, opt, speed):
@@ -44,7 +46,21 @@ def source_params(spec, opt, speed):
     turb *= 1.0 + (tf - 1.0) * min(speed / 15.0, 1.0)
     return SourceParams(pick("harm_amp"), pick("harm_slope"), pick("harm_hf_roll"), pick("harm_hf_jitter"),
                         pick("harm_hf_mod"), pick("load_mod"), turb, tf, pick("harm_lo_cut"),
-                        pick("inplane"))
+                        pick("inplane"), pick("blade_var"),
+                        10 ** (pick("harm_hf_fwd") * min(speed / 15.0, 1.0) / 20.0))
+
+
+def blade_factors(spec, opt, sp):
+    """1 + blade-to-blade load difference (pitch / track error, imbalance), per rotor and blade,
+    mean 1 per rotor (v1.7): breaks the B-fold symmetry, so shaft-order tones appear between the
+    blade-pass harmonics. Own random generator: the scene's other draws stay."""
+    if not sp.blade_var:
+        return np.ones((spec.n_rotors, spec.blades))
+    rng = np.random.default_rng([int(opt.seed) & 0xFFFFFFFF, 0xB1ADE])
+    d = rng.standard_normal((spec.n_rotors, spec.blades))
+    d -= d.mean(axis=1, keepdims=True)
+    d *= sp.blade_var / max(np.sqrt((1 - 1 / spec.blades)), 1e-9)
+    return 1.0 + d
 
 
 @dataclass
@@ -100,6 +116,8 @@ def blade_unsteady(rng, n, fsr, opt, sp, dist, dpsi, env):
         dh = np.interp(ph, dist.x, dist.hi, period=2 * np.pi)
         if sp.harm_hf_mod:
             dh = dh * np.exp(_lowpass_noise(rng, n, fsr, 0, opt.harm_hf_mod_band, sp.harm_hf_mod) - sp.harm_hf_mod ** 2)
+        if sp.hf_gain != 1.0:
+            dh = dh * sp.hf_gain
         d = d + dh
     d_ip = np.interp(dpsi, dist.x, dist.ip, period=2 * np.pi) if dist.ip is not None else 0.0
     return turb, d, d_ip
@@ -112,7 +130,12 @@ def station_force(spec, opt, loads, att, i, r_i, vip, dpsi, d, env, turb, tang, 
     # steady + periodic loading scale with dynamic pressure q ~ U^2; a gust w' changes the
     # angle of attack by w'/U, so the turbulent load scales with U * w' ~ sqrt(q)
     scale = q * (1.0 - opt.arm_depth * np.exp(-0.5 * (dpsi / sigma) ** 2) + d * env) + np.sqrt(q) * turb
-    force = (-loads.dT[i] * scale)[:, None] * att.ax_t() + (loads.dD[i] * scale)[:, None] * tang
+    if att.state is None:
+        force = (-loads.dT[i] * scale)[:, None] * att.ax_t() + (loads.dD[i] * scale)[:, None] * tang
+    else:                                         # Track (v1.7): thrust and torque from the flight state
+        st = att.state
+        force = (-loads.dT[i] * scale * st.thrust_factor)[:, None] * att.ax_t() \
+            + (loads.dD[i] * scale * st.drag_factor)[:, None] * tang
     if sp_inplane:
         # the arm's potential field pushes the blade sideways once per pass: an in-plane share of the
         # LOW-ORDER periodic load (blade-pass harmonics 1..inplane_kbpf), radiating toward the horizon.

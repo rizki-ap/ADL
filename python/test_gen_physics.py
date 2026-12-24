@@ -171,6 +171,45 @@ def main():
         fig.tight_layout()
         fig.savefig(os.path.join(a.plot, "gutin_directivity.png"), dpi=130)
         print(f"Wrote {os.path.join(a.plot, 'gutin_directivity.png')}")
+
+    # ---------------------------------------------------------------- 6. v1.7 ground, turbulence, flight
+    import da_gen_kin as kin
+    import da_gen_prop as prop
+    fq = np.array([63, 125, 250, 500, 1000, 2000.0])
+    hs, hr, R = 1.0, 1.2, 100.0
+    d, r2 = np.hypot(R, hs - hr), np.hypot(R, hs + hr)
+    Qg = np.conj(prop.spherical_reflection(fq, r2, (hs + hr) / r2, 200.0, 343.0))
+    ea = 20 * np.log10(np.abs(1 + d / r2 * Qg * np.exp(2j * np.pi * fq / 343.0 * (r2 - d))))
+    report("impedance ground, grass 200 kPa s/m^2, 1 m / 1.2 m / 100 m (Embleton): dip near 500 Hz, gain at 63 Hz",
+           ea[3] < -12 and ea[0] > 3 and int(np.argmin(ea)) in (2, 3, 4),
+           "excess attenuation " + " ".join(f"{a:+.1f}" for a in ea) + " dB")
+    hard = np.abs(np.conj(prop.spherical_reflection(fq, r2, (hs + hr) / r2, 1e7, 343.0)))
+    report("impedance ground -> rigid for a huge flow resistivity", np.allclose(hard, 1.0, atol=0.02),
+           f"|Q| {hard.min():.3f}..{hard.max():.3f}")
+    mics2 = np.array([[0.0, 0.0, 1.0]])
+    gg = []
+    for sd in range(8):
+        tb = prop.Turbulence(mics2, 60.0, phys.Options(seed=sd, turb_mu2=5e-6), 1)
+        gg += [np.abs(tb.gain(0, t, np.array([500.0, 2000.0]), 200.0, 343.0)) ** 2 for t in np.arange(0, 60, 0.05)]
+    gg = np.array(gg)
+    report("turbulence keeps the mean energy (gain^2 mean, 500 Hz / 2 kHz, 200 m)", np.all(np.abs(gg.mean(0) - 1) < 0.1),
+           f"{gg.mean(0)[0]:.2f} / {gg.mean(0)[1]:.2f}, fade sd {10 * np.log10(gg + 1e-9).std(0)[1]:.1f} dB at 2 kHz")
+    sp3, ld3 = phys.PRESETS["mavic"], None
+    ld3 = kin.rotor_loads(sp3, air, 0.0)
+    om = []
+    for rate in (-3.0, 3.0, 6.0):
+        trk = kin.climb(0, 0, 40, 40 + rate * 8, rate)
+        st = kin.flight_state(sp3, air, trk, np.linspace(3, 6, 200), ld3, phys.Options())
+        om.append(st.omega.mean() / ld3.omega)
+    report("climb physics: rotor speed rises in climbs and in the vortex ring (descent near hover inflow)",
+           om[1] > 1.05 and om[2] > om[1] and om[0] > 1.0, "omega / hover at -3, +3, +6 m/s: " + " ".join(f"{o:.3f}" for o in om))
+    tt6 = np.arange(0, 6, 0.1)
+    tk = kin.Track(tt6, np.stack([np.zeros(60), np.where(tt6 < 3, 0, 1.5 * (tt6 - 3) ** 2), np.full(60, 20.0)], 1))
+    st = kin.flight_state(sp3, air, tk, np.linspace(0.5, 5.5, 4000), ld3, phys.Options())
+    jump = np.degrees(np.abs(np.diff(st.heading)).max()) * 4000 / 5.0
+    turned = np.degrees(st.heading[-1] - st.heading[0])
+    report("Track heading turns smoothly from hover yaw to flight direction (no rotor jumps)", jump < 400 and 60 < turned < 120,
+           f"turned {turned:.0f} deg, max yaw rate {jump:.0f} deg/s")
     print("ALL PASS" if ok_all else "SOME CHECKS FAILED")
     sys.exit(0 if ok_all else 1)
 

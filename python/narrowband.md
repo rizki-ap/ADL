@@ -1,4 +1,4 @@
-# Narrowband detector (work in progress, updated 17 Dec 2026)
+# Narrowband detector (updated 24 Dec 2026)
 
 **Goal:** close the 9–15 dB gap at 200 m (`device/array_design.md` §1b) without new hardware. The 1 s random forest (`da_det_detect.py`) needs about +1 dB band SNR; a drone's blade-pass harmonics stay in narrow bins for seconds and can be found far below that.
 
@@ -67,11 +67,72 @@ Every deployment site has a different background: generators, air conditioners, 
 
 The fixed threshold is useless at both sites; with the first minute learned, the narrowband detector works at both. Stage 2 is not yet combined with site learning.
 
+## Combined detector (`da_det_combined.py`, 24 Dec)
+
+Random forest + site-adaptive narrowband + stage 2 + persistence, in one decision every 0.5 s:
+- **rf_hit:** random-forest probability above 0.95.
+- **nb_hit:** site-adaptive narrowband score above its site threshold **and** stage 2 above 0.8 (0.9 without site learning).
+- **hit** = rf_hit or nb_hit. **ALARM** when 6 of the last 8 decisions (4 s) are hits.
+- The first minute after start-up is learned (narrowband map and threshold; the random-forest threshold rises if the site makes it fire).
+
+**How the operating point was chosen** (`ana_det_combined.py`): stage 2 is always used out of fold (the model that never saw that recording), and new drone-free sounds are played after learning (test E: 592 events from ESC-50 and DADS no-drone, one every ~9 s, at 0 and +10 dB band SNR re the background).
+- The random forest at its own threshold (0.58) let ~20 % of those loud events raise an alarm. It now only counts when very sure (0.95), so in practice the narrowband route does the detecting.
+- At this point ~4–6 % of the loud events cause an alarm: 17–23 alarms per hour at a density of ~400 events per hour. Half are DADS no-drone clips with steady harmonic lines (the 6 clips on Edes's list), and many are aircraft (helicopter, airplane).
+- A stricter point (stage 2 at 0.9 after learning, 5 of 6) gives ~1 % of events but loses a quarter of the far detections. Both points are in the sweep.
+
+**Results:**
+
+| Test | Detected (ALARM share while the drone is there) | False alarms |
+|---|---|---|
+| Western Sydney Air 3, first minute learned | 89 % at 0–25 m, 100 % at 25–50 m, 39 % at 50–80 m, 2 % beyond | 0 % in the drone-free seconds after learning |
+| Steady machine background, real hover | 5 / 31 / 70 % at −10 / −5 / 0 dB | 0 % |
+| DDL Phantom 4 Pro (rural, no learning) | 95–99 % to 130 m, **71 %** at 130–160 m, **24 %** at 160–210 m, 4 % at 210–260 m | – |
+| DDL Mini 2 (suburban, no learning) | 83 % < 30 m, 35 % at 30–60 m, 8–9 % at 60–130 m | – |
+| New drone-free sounds after learning | – | 4–6 % of loud events, 17–23 per hour at ~400 events per hour |
+
+**Generated drones, 0–300 m** (60 s of the same synthetic background learned first; half of the decisions hit; best of 3 heights; `gen_fig/combined_range.json`):
+
+| Background | Mini | Mavic | FPV | H520E | Matrice 300 |
+|---|---|---|---|---|---|
+| Rural 35 dBA | 59 m | 155 m | 161 m | 161 m | **191 m** |
+| Suburban 45 dBA | – | 64 m | 119 m | 59 m | 119 m |
+| Urban 55 dBA | – | – | 29 m | 29 m | 38 m |
+| Rural, random forest alone (v1.6 sweep) | < 30 m | 64 m | < 30 m | 64 m | 153 m |
+
+In rural background the combined detector roughly **doubles to triples the range** of the random forest alone. 200 m in rural background is just reached for the Matrice 300 class; 300 m still needs the array gain.
+
+**Trade-off left open:** the random forest at its own threshold helped the Mini 2 in suburban noise (66–74 % at 30–100 m) but alarms on ~20 % of loud non-drone events. In the combined detector it only acts at 0.95. If suburban small drones matter more than false alarms, lower it per site.
+
+## Beamformed detection (`da_det_beam.py`, 24 Dec)
+
+Delay-and-sum beams in the frequency domain toward 12 azimuths at 10° elevation, using the geometry from the device file. Each beam learns its own narrowband background in the first minute; the random forest stays on the reference mic. A decision hits if the random forest (≥ 0.95) or any beam's narrowband + stage 2 hits; alarm on 6 of 8 decisions. `ana_det_beam.py`: 30 generated hover scenes (generator v1.6, M300 / H520E / Mavic, 100–300 m, 30 and 60 m height, 6 s), diffuse + wind + infrasound background with the capsule floor.
+
+| Array | Array gain toward the drone (band SNR 50–4000 Hz, beam vs one mic) |
+|---|---|
+| UMA-8 (7 mics, 9 cm) | 2.2 dB |
+| 16-mic ring, r 0.75 m (`device/mics/ring16.json`) | **8.6 dB** |
+| 16-mic two-tier (`twotier16.json`) | 8.1 dB |
+
+Share of decisions with a hit, rural 35 dBA, one mic / beams (1 seed, 2 heights, so steps of 0.25):
+
+| Array | M300 150 / 200 / 250 m | H520E 150 / 200 m | Mavic 150 / 200 m |
+|---|---|---|---|
+| UMA-8 | 0.00 / 0.50, 0.00 / 0.00, 0 / 0 | 0.25 / 0.50, 0.00 / 0.25 | 0.00 / 0.25, 0 / 0 |
+| ring16 | 0.50 / 0.50, **0.00 / 1.00**, 0.00 / 0.25 | 0.00 / 0.50, 0 / 0 | 0.00 / 0.50, 0.00 / 0.50 |
+| twotier16 | **0.00 / 1.00, 0.00 / 1.00**, 0.00 / 0.50 | 0.00 / 1.00, 0 / 0 | 0.00 / 0.50, 0.00 / 0.50 |
+
+- No false hits on 30 s of background with any array, at either level.
+- At 35 dBA the 16-mic beams take the M300 from ~150 m to 200–250 m and catch the Mavic to 200 m half the time. 300 m is not reached (one H520E cell at 0.50 is a single lucky scene).
+- At 45 dBA (suburban) the beams still help at 100 m (M300, H520E 0.5–0.75 against 0) but nothing beyond.
+- The measured gain is ~8.6 dB, not the 12 dB of 16 incoherent mics: the diffuse background is partly coherent across the 1.5 m aperture below ~200 Hz, where the low blade-pass tones are.
+- Coarse numbers: 6 s scenes leave few decisions for the 6-of-8 rule. Longer scenes and more seeds are next, with generator v1.7 (turbulence lowers mic-to-mic coherence at long range, so expect less gain at 300 m).
+
 ## Next steps
 
 1. ~~More drone training data at range~~ (done: DDL, Western Sydney, UaVirBASE), ~~mains-hum feature~~, ~~fast tracker~~.
 2. ~~Site background for the threshold~~ → site learning (above). Still useful: a persistence rule (m of the last n decisions) tested on long recordings, and stage 2 combined with site learning.
 3. **Look at the DADS no-drone clips with harmonic lines:** are they mislabelled drones?
-4. **Combine with the random forest:** alarm when either is confident, so close drones keep the random forest's performance.
+4. ~~Combine with the random forest~~ (done 24 Dec: `da_det_combined.py`).
 5. Test site learning on more real backgrounds with a drone appearing later (any long recording that starts drone-free).
 6. Then rerun `ana_det_range.py` with the combined detector.
+7. ~~Beamformed detection~~ (done 24 Dec, above). Next: longer scenes, more seeds, generator v1.7 scenes (turbulence, impedance ground), and a direction-aware stage 2.

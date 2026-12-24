@@ -63,7 +63,11 @@ The generator was checked against real drones at long range and low elevation fi
 
 Suburban (45 dBA) adds 10 dB to every gap, urban (55 dBA) 20 dB. Rerun with generator v1.6 (18 Dec, in-plane share on the low-order tones only): all values within 1 dB (Matrice 300 at 200 m −8…−5 dB).
 
-**How far the generator is checked:** calibrated to 150 m (Salford, down to 4°), relative to 250 m (DDL Phantom 4 Pro, down to 7°). 300 m is an extrapolation of the same propagation (spreading, ISO 9613-1 absorption, a frequency-independent ground reflection 0.8). Not modelled, and growing with distance: wind refraction (upwind shadow zones, typically 5–15 dB extra loss at 300 m; downwind the opposite), turbulent scattering, and the frequency-dependent dip of a grass ground at grazing angles. Read the 300 m column as the still-air case, ±5 dB from the drone alone, before the background uncertainty below.
+**With the combined detector** (24 Dec, `python/narrowband.md`; first minute learned; half of the decisions hit), rural 35 dBA: Matrice 300 **191 m**, H520E and FPV 161 m, Mavic 155 m, Mini 59 m. Suburban 45 dBA: Matrice 300 and FPV 119 m, Mavic 64 m, H520E 59 m. The detector closed ~10 dB of the gaps above. 200 m rural is just reached for the Matrice 300 class; 300 m and the smaller drones need the array gain (beamformed detection).
+
+**With beamformed detection** (24 Dec, `python/narrowband.md`, `da_det_beam.py`): array gain toward the drone measured at **8.6 dB (16-mic ring), 8.1 dB (two-tier), 2.2 dB (UMA-8)**. Rural 35 dBA: the M300 is detected to 200 m on the 16-mic beams (one mic: ~150 m), 250 m half the time on the two-tier array; the Mavic to 200 m half the time. 300 m was not reached in this first test (6 s scenes, one seed).
+
+**How far the generator is checked:** calibrated to 150 m (Salford, down to 4°), relative to 250 m (DDL Phantom 4 Pro, down to 7°). 300 m is an extrapolation of the same propagation (spreading, ISO 9613-1 absorption, a frequency-independent ground reflection 0.8). These were not modelled at the time of this table; generator v1.7 (24 Dec, `python/generator.md` 3e) adds all three. The impedance grass ground and turbulence are on by default in scene runs. Refraction is an option: for example, 5 m/s upwind puts a drone at 30 m into the shadow beyond ~190 m and costs ~13 dB at 500 Hz at 300 m. Read the 300 m column as the still-air case, ±5 dB from the drone alone, before the background uncertainty below.
 
 What this means:
 - **Matrice 300 class:** ~9 dB short at 200 m and ~11 dB at 300 m (rural, still air); narrowband detection alone (10–15 dB) should close 200 m, and 300 m with a little array gain.
@@ -142,7 +146,7 @@ A drone at 300 m flying at 120 m or lower is only 0–25° above the horizon. Fl
 ```
 
 - **Aperture and resolution:** about 1.5 m, giving roughly 12–15° beams at 1 kHz.
-- **Array gain:** about 12 dB.
+- **Array gain:** about 12 dB in theory; **8.1 dB measured** on generated scenes in diffuse background (the 16-mic flat ring: 8.6 dB). The low tones sit where the background is partly coherent across the aperture.
 - **Elevation:** real elevation from the 0.6 m height difference.
 - **Aliasing:** none up to about 1.5 kHz between neighbouring ring mics; irregular spacing above that.
 - **FPGA:** 16 mics = 8 PDM data lines.

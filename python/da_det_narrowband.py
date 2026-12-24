@@ -171,8 +171,10 @@ class NarrowbandDetector:
                  "odd_even", "core_frac", "sub_ratio", "k_centroid"] + [f"harm{k}" for k in range(1, 9)]
                 + ["hum_dist", "score_fast", "fast_gain"])
 
-    def features(self, x):
-        """Per decision (every hop_out on the last T s): times, score, f0, feature matrix (n, len(FEATURES))."""
+    def features(self, x, mu=None, sd=None):
+        """Per decision (every hop_out on the last T s): times, score, f0, feature matrix (n, len(FEATURES)).
+        mu, sd: a learned background map (da_det_adapt.py); the track is then chosen on the site-standardised
+        statistic, so a steady machine does not capture it (the harmonic features still come from the raw spectrum)."""
         c = self.cfg
         Zf, tf = self.frame_scores(x)
         C = self._C
@@ -180,7 +182,11 @@ class NarrowbandDetector:
         nb = len(tf) // a
         if nb < 2:
             return np.zeros(0), np.zeros(0), np.zeros(0), np.zeros((0, len(self.FEATURES)))
-        Zb = np.minimum(Zf[:nb * a].reshape(nb, a, -1).sum(axis=1) / np.sqrt(a), c.z_cap)
+        Zb = Zf[:nb * a].reshape(nb, a, -1).sum(axis=1) / np.sqrt(a)
+        if mu is not None:
+            Zb = (Zb - mu) / sd
+            Zb[:, ~self.h_valid] = -10.0
+        Zb = np.minimum(Zb, c.z_cap)
         tb = tf[:nb * a].reshape(nb, a)[:, -1]
         nT = max(2, int(round(c.T * c.fs / (c.hop * a))))
         step = max(1, int(round(c.hop_out * c.fs / (c.hop * a))))

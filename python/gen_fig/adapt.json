@@ -9,51 +9,51 @@
   "quiet_frac": 0.5
  },
  "wsu": {
-  "threshold": 8.213515550094094,
+  "threshold": 8.182735253431426,
   "background_lines": [
    [
     98.72218274042878,
-    1.914186052971591
+    1.9467884611827018
    ],
    [
     99.21702974070085,
-    1.8820790784132262
+    1.9012191980056246
    ],
    [
     97.98453600285718,
-    1.857367852272909
+    1.892563568173672
    ],
    [
     98.96929696135072,
-    1.8531150711592186
+    1.886270654780606
    ],
    [
-    99.46538262680984,
-    1.8267839744931609
+    98.47568553347031,
+    1.8552766224095194
    ]
   ],
   "false_alarms": {
-   "adaptive": 0.03225806451612903,
+   "adaptive": 0.09090909090909091,
    "fixed": 1.0
   },
   "detection_by_range": {
    "0-25": {
-    "adaptive": 0.9789473684210527,
+    "adaptive": 0.9896907216494846,
     "fixed": 1.0,
-    "n": 95
+    "n": 97
    },
    "25-50": {
     "adaptive": 1.0,
     "fixed": 1.0,
-    "n": 32
+    "n": 31
    },
    "50-80": {
-    "adaptive": 0.6857142857142857,
+    "adaptive": 0.6285714285714286,
     "fixed": 1.0,
     "n": 70
    },
    "80-140": {
-    "adaptive": 0.009174311926605505,
+    "adaptive": 0.01834862385321101,
     "fixed": 1.0,
     "n": 109
    }
@@ -69,19 +69,19 @@
    },
    "-10": {
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.31555555555555553,
+    "pd_adaptive": 0.30982905982905984,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
    "-5": {
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.8400000000000001,
+    "pd_adaptive": 0.8354700854700855,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
    "0": {
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.9644444444444444,
+    "pd_adaptive": 0.9722222222222222,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    }
@@ -101,7 +101,7 @@
     "drone": "46212081_Ed_3p_10_H00_N_C_nw_ev1_M5.wav",
     "snr_db": -10,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.72,
+    "pd_adaptive": 0.6538461538461539,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -137,7 +137,7 @@
     "drone": "Ed_3p_10_H00_N_C_nw_ev2_M5.wav",
     "snr_db": -10,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.56,
+    "pd_adaptive": 0.5384615384615384,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -182,7 +182,7 @@
     "drone": "Ed_3p_10_H00_N_C_nw_ev3_M5.wav",
     "snr_db": -5,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.36,
+    "pd_adaptive": 0.34615384615384615,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -191,7 +191,7 @@
     "drone": "Ed_3p_10_H00_N_C_nw_ev3_M5.wav",
     "snr_db": 0,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.96,
+    "pd_adaptive": 1.0,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -209,7 +209,7 @@
     "drone": "Ed_M3_10_H00_N_C_nw_ev1_M5.wav",
     "snr_db": -10,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.48,
+    "pd_adaptive": 0.46153846153846156,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -245,7 +245,7 @@
     "drone": "Ed_M3_10_H00_Y_C_nw_ev1_M5.wav",
     "snr_db": -10,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.12,
+    "pd_adaptive": 0.11538461538461539,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -317,7 +317,7 @@
     "drone": "46212081_Ed_3p_10_H00_N_C_nw_ev1_M5.wav",
     "snr_db": -10,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.36,
+    "pd_adaptive": 0.4230769230769231,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -362,7 +362,7 @@
     "drone": "Ed_3p_10_H00_N_C_nw_ev2_M5.wav",
     "snr_db": -5,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.96,
+    "pd_adaptive": 1.0,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -398,7 +398,7 @@
     "drone": "Ed_3p_10_H00_N_C_nw_ev3_M5.wav",
     "snr_db": -5,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.2,
+    "pd_adaptive": 0.0,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -407,7 +407,7 @@
     "drone": "Ed_3p_10_H00_N_C_nw_ev3_M5.wav",
     "snr_db": 0,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.72,
+    "pd_adaptive": 0.7307692307692307,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -425,7 +425,7 @@
     "drone": "Ed_M3_10_H00_N_C_nw_ev1_M5.wav",
     "snr_db": -10,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.08,
+    "pd_adaptive": 0.038461538461538464,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -470,7 +470,7 @@
     "drone": "Ed_M3_10_H00_Y_C_nw_ev1_M5.wav",
     "snr_db": -5,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.84,
+    "pd_adaptive": 0.8461538461538461,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -542,7 +542,7 @@
     "drone": "46212081_Ed_3p_10_H00_N_C_nw_ev1_M5.wav",
     "snr_db": -5,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.88,
+    "pd_adaptive": 0.9615384615384616,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -623,7 +623,7 @@
     "drone": "Ed_3p_10_H00_N_C_nw_ev3_M5.wav",
     "snr_db": 0,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.68,
+    "pd_adaptive": 0.7692307692307693,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -641,7 +641,7 @@
     "drone": "Ed_M3_10_H00_N_C_nw_ev1_M5.wav",
     "snr_db": -10,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.32,
+    "pd_adaptive": 0.3076923076923077,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -677,7 +677,7 @@
     "drone": "Ed_M3_10_H00_Y_C_nw_ev1_M5.wav",
     "snr_db": -10,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.04,
+    "pd_adaptive": 0.038461538461538464,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },
@@ -686,7 +686,7 @@
     "drone": "Ed_M3_10_H00_Y_C_nw_ev1_M5.wav",
     "snr_db": -5,
     "fa_adaptive": 0.0,
-    "pd_adaptive": 0.88,
+    "pd_adaptive": 0.8846153846153846,
     "fa_fixed": 1.0,
     "pd_fixed": 1.0
    },

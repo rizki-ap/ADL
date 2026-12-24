@@ -1,0 +1,170 @@
+{
+ "name": "twotier16",
+ "title": "Candidate (recommended, device/array_design.md section 5): 12-mic ring r 0.75 m, irregular angles, + upper tier of 4 (centre + 3 on r 0.3 m) 0.6 m above",
+ "frame": "array frame: origin at the lower ring's centre, z up; azimuth from +x towards +y",
+ "mics": [
+  {
+   "ch": 1,
+   "name": "M1",
+   "xyz_m": [
+    0.7483,
+    -0.0499,
+    0.0
+   ]
+  },
+  {
+   "ch": 2,
+   "name": "M2",
+   "xyz_m": [
+    0.6696,
+    0.3379,
+    0.0
+   ]
+  },
+  {
+   "ch": 3,
+   "name": "M3",
+   "xyz_m": [
+    0.3166,
+    0.6799,
+    0.0
+   ]
+  },
+  {
+   "ch": 4,
+   "name": "M4",
+   "xyz_m": [
+    0.0853,
+    0.7451,
+    0.0
+   ]
+  },
+  {
+   "ch": 5,
+   "name": "M5",
+   "xyz_m": [
+    -0.393,
+    0.6388,
+    0.0
+   ]
+  },
+  {
+   "ch": 6,
+   "name": "M6",
+   "xyz_m": [
+    -0.6721,
+    0.3328,
+    0.0
+   ]
+  },
+  {
+   "ch": 7,
+   "name": "M7",
+   "xyz_m": [
+    -0.7472,
+    0.0653,
+    0.0
+   ]
+  },
+  {
+   "ch": 8,
+   "name": "M8",
+   "xyz_m": [
+    -0.691,
+    -0.2916,
+    0.0
+   ]
+  },
+  {
+   "ch": 9,
+   "name": "M9",
+   "xyz_m": [
+    -0.415,
+    -0.6247,
+    0.0
+   ]
+  },
+  {
+   "ch": 10,
+   "name": "M10",
+   "xyz_m": [
+    0.033,
+    -0.7493,
+    0.0
+   ]
+  },
+  {
+   "ch": 11,
+   "name": "M11",
+   "xyz_m": [
+    0.3862,
+    -0.6429,
+    0.0
+   ]
+  },
+  {
+   "ch": 12,
+   "name": "M12",
+   "xyz_m": [
+    0.6098,
+    -0.4366,
+    0.0
+   ]
+  },
+  {
+   "ch": 13,
+   "name": "M13",
+   "xyz_m": [
+    0.0,
+    0.0,
+    0.6
+   ]
+  },
+  {
+   "ch": 14,
+   "name": "M14",
+   "xyz_m": [
+    0.3,
+    0.0,
+    0.6
+   ]
+  },
+  {
+   "ch": 15,
+   "name": "M15",
+   "xyz_m": [
+    -0.15,
+    0.2598,
+    0.6
+   ]
+  },
+  {
+   "ch": 16,
+   "name": "M16",
+   "xyz_m": [
+    -0.15,
+    -0.2598,
+    0.6
+   ]
+  }
+ ],
+ "channels_in_file": 16,
+ "unused_channels": [],
+ "detector_channel": 1,
+ "geometry_status": "DESIGN CANDIDATE (simulation only); angles drawn once with a fixed seed",
+ "capsule": {
+  "part": "Infineon IM69D130",
+  "type": "MEMS, PDM, bottom port, omnidirectional",
+  "sensitivity_dbfs_at_94db_spl": -36.0,
+  "snr_dba": 69.0,
+  "self_noise_dba_spl": 25.0,
+  "aop_db_spl": 130.0,
+  "full_scale_db_spl": 130.0,
+  "response": "datasheet: flat 28 Hz LFRO - 10 kHz",
+  "sensitivity_status": "datasheet values; prototype capsule (array_design.md section 6)"
+ },
+ "sources": [
+  "device/array_design.md sections 4-6",
+  "Infineon IM69D130 datasheet (sensitivity -36 dBFS, SNR 69 dB(A), AOP 130 dB SPL)"
+ ]
+}

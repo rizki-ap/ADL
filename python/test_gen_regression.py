@@ -1,8 +1,9 @@
 r"""
 test_gen_regression.py - the generator still produces the reference outputs.
 
-test_data/gen_reference.npz was recorded from the generator before it was split into
-stages (da_gen_physic.py v1.4 monolith, 14 Dec 2026). The split generator reproduced it
+test_data/gen_reference.npz was first recorded from the generator before it was split into
+stages (da_gen_physic.py v1.4 monolith, 14 Dec 2026); re-recorded for v1.6 (18 Dec) and v1.7
+(24 Dec: preset blade_var / harm_hf_fwd / m300 roll-off, plus a flown-track case). The split generator reproduced it
 bit for bit on Linux; here the check allows 1e-6 of each signal's peak (float32 storage,
 other CPUs / numpy builds). A failure means a change altered the physics or the order of
 the random draws - intended changes must re-record the reference:
@@ -39,6 +40,12 @@ def scenes():
         ("fpv_free", lambda: phys.simulate(P["fpv"], phys.flyover(8, 20, 0.3), phys.mic_array("single", 0.5), 0.3,
                                            phys.Air(), phys.Options(seed=7, thickness=False, absorption=False,
                                                                     ground=None, harm_hf_jitter=0.0), **QUIET)),
+        # v1.7: a flown track (climb + turn) with the impedance ground, turbulence and refraction
+        ("mavic_track_v17", lambda: phys.simulate(
+            P["mavic"], __import__("da_gen_kin").Track(np.array([-2.0, 0.0, 1.0, 2.0, 4.0]),
+                                                      np.array([[40, 0, 20], [40, 0, 21], [42, 2, 24], [45, 6, 26], [50, 12, 28.0]])),
+            phys.mic_array("line3:2", 1.0), 0.3, phys.Air(15, 70),
+            phys.Options(seed=9, ground_sigma=200.0, turb_mu2=5e-6, refr_wind=6.0, refr_wind_dir_deg=0.0), **QUIET)),
     ]
 
 

@@ -44,9 +44,11 @@ class DroneSpec:
     harm_lo_cut: float = 0.0   # low-order roll-in of the periodic loading: a_k *= 1 / (1 + (cut / k)^2), k = shaft
                                # harmonic; 0 = off (v1.5, fitted on the WSU Air 3: weak first blade-pass tone)
     inplane: float = 0.0        # in-plane share of the unsteady blade load (x thrust share); 0 = off (v1.5)
+    blade_var: float = 0.0      # rms blade-to-blade load difference (shaft-order tones), 0 = identical blades (v1.7)
     harm_hf_roll: float = 1.0   # high-order harmonics (above 8 blade harmonics): extra roll-off dB/octave, (v1.4)
     harm_hf_jitter: float = 0.25  # their azimuth wander, rad rms (tones -> broadband), (v1.4)
     harm_hf_mod: float = 0.27   # their level bursts, neper rms, (v1.4)
+    harm_hf_fwd: float = 0.0    # their level in forward flight at 15 m/s re hover, dB (v1.7; Salford flyovers)
     turb_fwd: float = 1.0       # turbulence in forward flight at 15 m/s relative to hover (wake and body-wake
                                 # ingestion); linear in speed up to 15 m/s, constant above
     load_mod: float = 0.4       # slow modulation of the unsteady loading (rms, per rotor), see Options.load_mod

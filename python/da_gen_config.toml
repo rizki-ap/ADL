@@ -16,11 +16,14 @@ type = "mavic"
 # set = { mass = 1.1 }        # DroneSpec field overrides (e.g. payload)
 
 [flight]
-path = "flyover"              # flyover | hover
+path = "flyover"              # flyover | hover | circle | climb | waypoints
 height_m = 10.0
 speed_m_s = 15.0
 offset_m = 0.0
 heading_deg = 0.0
+# radius_m = 100.0            # circle (orbit centre at offset_m along x)
+# climb_to_m = 60.0           # climb: end height; climb_rate_m_s = 3.0
+# waypoints = [[0, -100, 0, 30], [10, 0, 0, 40], [20, 100, 50, 30]]   # [t_s, x, y, z]
 
 [sensor]
 array = "uma8"                # device/mics/uma8.json (default target sensor)
@@ -32,6 +35,12 @@ rh_pct = 70.0
 
 [ground]
 reflection = 0.8
+sigma_kpa = 200.0             # v1.7: impedance ground (grass 200, earth 2000, asphalt 20000); 0 = constant reflection
+
+[atmosphere]
+turbulence_mu2 = 2e-6         # v1.7: scintillation and coherence loss (0 = off)
+# wind_m_s = 5.0              # v1.7: refraction, upwind shadow zone (0 = off); wind_dir_deg = 180.0
+# temp_log_b = -0.5           # sunny-day temperature lapse
 
 [source]
 # Options fields of da_gen_scene.py; left out = the drone preset's fitted value

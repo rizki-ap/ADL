@@ -9,7 +9,8 @@ differs from the defaults below. Sections and what they feed:
     [flight]       trajectory (kinematics stage)
     [sensor]       array from device/mics/<name>.json, its height and heading
     [air]          temperature, humidity (propagation stage)
-    [ground]       ground reflection (propagation stage)
+    [ground]       ground reflection (propagation stage): constant, or impedance (sigma_kpa, v1.7)
+    [atmosphere]   turbulence and refraction (propagation stage, v1.7)
     [source]       any da_gen_scene.Options field (loading, fluctuation, ...), except fs / fs_src / seed / ground
     [environment]  noise layers and level (da_gen_env.EnvSpec)
 
@@ -23,6 +24,7 @@ Part of the generator (da_gen_*); see architecture.md.
 """
 import os
 import tomllib
+import numpy as np
 from dataclasses import MISSING, asdict, dataclass, field, fields, replace
 
 from da_gen_drone import DroneSpec, load_library
@@ -55,11 +57,17 @@ class DroneCfg:
 
 @dataclass
 class FlightCfg:
-    path: str = "flyover"           # flyover | hover
-    height_m: float = 10.0
-    speed_m_s: float = 15.0         # flyover
-    offset_m: float = 0.0           # flyover: lateral offset of the track; hover: horizontal distance
-    heading_deg: float = 0.0        # flyover: flight direction (0 = +x); hover: yaw
+    path: str = "flyover"           # flyover | hover | circle | climb | waypoints (v1.7: the last three
+                                    # are flown with the flight physics: thrust vector, climb inflow)
+    height_m: float = 10.0          # climb: start height
+    speed_m_s: float = 15.0         # flyover, circle
+    offset_m: float = 0.0           # flyover: lateral offset of the track; hover, climb: horizontal
+                                    # distance; circle: distance of the orbit centre along x
+    heading_deg: float = 0.0        # flyover: flight direction (0 = +x); hover: yaw; circle: start angle
+    radius_m: float = 100.0         # circle
+    climb_to_m: float = 60.0        # climb: end height (below the start height = descent)
+    climb_rate_m_s: float = 3.0     # climb
+    waypoints: list = field(default_factory=list)   # waypoints: [[t_s, x, y, z], ...] (cubic spline)
 
 
 @dataclass
@@ -77,7 +85,21 @@ class AirCfg:
 
 @dataclass
 class GroundCfg:
-    reflection: float = 0.8         # 0 = free field
+    reflection: float = 0.8         # 0 = free field; used when sigma_kpa = 0
+    sigma_kpa: float = 200.0        # v1.7: flow resistivity (grass 200, earth 2000, asphalt 20000):
+                                    # frequency- and angle-dependent reflection; 0 = constant reflection
+                                    # (default grass: DDL tone levels within 1.7 dB to 160 m)
+
+
+@dataclass
+class AtmosphereCfg:
+    turbulence_mu2: float = 2e-6    # v1.7: refractive-index variance (0 = off; 1e-6 calm, 5e-6 sunny day)
+    turbulence_outer_m: float = 1.1
+    turbulence_speed_m_s: float = 2.0
+    wind_m_s: float = 0.0           # v1.7: wind at 10 m for refraction (0 = off): upwind shadow zone
+    wind_dir_deg: float = 0.0       # direction the wind blows toward (scene x = 0 deg)
+    temp_log_b: float = 0.0         # temperature part of c(z) = c0 + b ln(z / z0), m/s (< 0 sunny day)
+    roughness_m: float = 0.05
 
 
 @dataclass
@@ -85,9 +107,10 @@ class EnvCfg(EnvSpec):
     enabled: bool = True
 
 
-SOURCE_EXCLUDED = ("fs", "fs_src", "seed", "ground")
+SOURCE_EXCLUDED = ("fs", "fs_src", "seed", "ground", "ground_sigma", "turb_mu2", "turb_L", "turb_v",
+                   "refr_wind", "refr_wind_dir_deg", "refr_temp_b", "refr_z0")
 SECTIONS = {"run": RunCfg, "drone": DroneCfg, "flight": FlightCfg, "sensor": SensorCfg, "air": AirCfg,
-            "ground": GroundCfg, "source": Options, "environment": EnvCfg}
+            "ground": GroundCfg, "atmosphere": AtmosphereCfg, "source": Options, "environment": EnvCfg}
 
 
 @dataclass
@@ -98,6 +121,7 @@ class GenConfig:
     sensor: SensorCfg = field(default_factory=SensorCfg)
     air: AirCfg = field(default_factory=AirCfg)
     ground: GroundCfg = field(default_factory=GroundCfg)
+    atmosphere: AtmosphereCfg = field(default_factory=AtmosphereCfg)
     source: Options = field(default_factory=Options)
     environment: EnvCfg = field(default_factory=EnvCfg)
     files: list = field(default_factory=list)      # config files read, in order
@@ -203,8 +227,10 @@ def load(paths=(), overrides=()):
 
 
 def validate(cfg):
-    if cfg.flight.path not in ("flyover", "hover"):
-        raise ConfigError(f"flight.path: flyover or hover, not {cfg.flight.path!r}")
+    if cfg.flight.path not in ("flyover", "hover", "circle", "climb", "waypoints"):
+        raise ConfigError(f"flight.path: flyover, hover, circle, climb or waypoints, not {cfg.flight.path!r}")
+    if cfg.flight.path == "waypoints" and len(cfg.flight.waypoints) < 2:
+        raise ConfigError("flight.waypoints: at least two [t_s, x, y, z] points")
     if cfg.run.duration_s <= 0 or cfg.run.fs <= 0 or cfg.run.oversample < 1:
         raise ConfigError("run: duration_s and fs must be > 0, oversample >= 1")
     lib = library(cfg)
@@ -242,7 +268,7 @@ def resolved(cfg):
 def build(cfg):
     """Stage objects: (spec, path, mics, air, opt, env)."""
     from da_gen_array import mic_array
-    from da_gen_kin import flyover, hover
+    from da_gen_kin import Track, circle, climb, flyover, hover
     from da_gen_prop import Air
     spec = library(cfg)[cfg.drone.type]
     if cfg.drone.set:
@@ -250,12 +276,23 @@ def build(cfg):
     fl = cfg.flight
     if fl.path == "hover":
         path = hover(fl.offset_m, 0.0, fl.height_m, fl.heading_deg)
+    elif fl.path == "circle":
+        path = circle(fl.radius_m, fl.height_m, fl.speed_m_s, cfg.run.duration_s, (fl.offset_m, 0.0), fl.heading_deg)
+    elif fl.path == "climb":
+        path = climb(fl.offset_m, 0.0, fl.height_m, fl.climb_to_m, fl.climb_rate_m_s)
+    elif fl.path == "waypoints":
+        w = np.asarray(fl.waypoints, float)
+        path = Track(w[:, 0], w[:, 1:4], yaw_deg=fl.heading_deg)
     else:
         path = flyover(fl.height_m, fl.speed_m_s, cfg.run.duration_s, fl.offset_m, fl.heading_deg)
     mics = mic_array(cfg.sensor.array, cfg.sensor.height_m, cfg.sensor.heading_deg)
     air = Air(cfg.air.temp_c, cfg.air.rh_pct)
     src = {k: v for k, v in asdict(cfg.source).items() if k not in SOURCE_EXCLUDED}
     opt = Options(**src, fs=cfg.run.fs, fs_src=cfg.run.oversample * cfg.run.fs, seed=cfg.run.seed,
-                  ground=cfg.ground.reflection or None)
+                  ground=cfg.ground.reflection or None, ground_sigma=cfg.ground.sigma_kpa or None,
+                  turb_mu2=cfg.atmosphere.turbulence_mu2, turb_L=cfg.atmosphere.turbulence_outer_m,
+                  turb_v=cfg.atmosphere.turbulence_speed_m_s, refr_wind=cfg.atmosphere.wind_m_s,
+                  refr_wind_dir_deg=cfg.atmosphere.wind_dir_deg, refr_temp_b=cfg.atmosphere.temp_log_b,
+                  refr_z0=cfg.atmosphere.roughness_m)
     env = EnvSpec(**{k: v for k, v in asdict(cfg.environment).items() if k != "enabled"}) if cfg.environment.enabled else None
     return spec, path, mics, air, opt, env

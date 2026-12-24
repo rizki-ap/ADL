@@ -9,6 +9,8 @@ Things only you can do: hardware, recordings, downloads, purchases and decisions
 - [ ] **Locator scope:** direction only (one UMA-8), or range and position too (two or more UMA-8s several metres apart)?
 - [ ] **Licences:** confirm the Salford DroneNoise licence before redistributing anything derived from it. Keep Al-Emadi-derived audio (inside DADS) out of defence or security use and out of git.
 
+- [ ] **FPGA front-end word length:** the IM69D130's self-noise (−105 dBFS) sits below the FPGA's 16-bit rounding floor (−101 dBFS), so quiet backgrounds lose ~4 dB. Shift the FIR output 2 bits less (+12 dB gain; drones never get near the 130 dB overload) or carry 24 bits? (Found with the new hardware model, `python/da_hw_adc.py`.)
+
 ## UMA-8 setup
 - [ ] Buy a foam windscreen (or a fur cover) for outdoor recording.
 - [ ] Install the driver (ASIO on Windows) and set the board to **8-channel raw mode**, 48 kHz.
@@ -44,6 +46,9 @@ Things only you can do: hardware, recordings, downloads, purchases and decisions
 - [ ] Order a prototype set: 16 × IM69D130 breakout boards (or IM72D128 if available), 16 windscreens, and cable for 8 PDM data lines + clock.
 - [ ] Mechanical: a frame for the two-tier array (ring of about 0.75 m radius, 1 m above ground; mast 0.6 m higher). Wait for the geometry simulation before cutting anything.
 - [ ] When built: measure every mic position to about 1 cm and send them; Claude writes the device file.
+
+## Generator check
+- [ ] Rerun `python python\ana_gen_realism.py` with generator v1.7 and send me the result (v1.5 gave AUC 0.998).
 
 ## FPGA (DE10-Nano)
 - [ ] Quartus build of `verilog/` and the bring-up checks in `verilog/boards/de10_nano/readme.md`.

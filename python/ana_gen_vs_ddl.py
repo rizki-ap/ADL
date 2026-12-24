@@ -8,8 +8,10 @@ blocks are at low elevation: 250 m is 7 deg, 150 m is 11 deg, the regime that se
 
 For each drone and range bin:
   real       up to --max-blocks 1 s blocks from the bin
-  generated  the preset ('mini2' or 'phantom4') hovering at the bin's range and 30 m, microphone at
-             --mic-height (the DDL array height is not published; default 1.5 m), air 15 C / 70 %
+  generated  the preset ('mini2' or 'phantom4') flying three of the bin's labelled 1 s blocks
+             (v1.7: the track from the clip labels, e.g. the 3.5 m/s orbits; --hover = hovering at the
+             bin's range, the v1.6 method), at 30 m, microphone at --mic-height (the DDL array
+             height is not published; default 1.5 m), air 15 C / 70 %
   measured   blade-pass harmonics 1-10 above the local floor (same estimator as ana_gen_vs_wsu.py)
 DDL is not calibrated: one offset per drone is fitted on the 15-35 m bins (elevation 40-63 deg);
 everything farther out tests how the generator's tones fall off with range and elevation. Hidden
@@ -56,11 +58,53 @@ def f0_search(f, S, f_nom):
 
 
 def simulate(job):
-    preset, d, mic_h, opts, seed = job
+    preset, d, mic_h, opts, seed = job[:5]
+    track = job[5] if len(job) > 5 else None
     import da_gen_physic as phys
-    res = phys.simulate(phys.PRESETS[preset], phys.hover(d, 0.0, ALT), np.array([[0.0, 0.0, mic_h]]), 3.0,
-                        phys.Air(15.0, 70.0), phys.Options(seed=seed, **opts), progress=lambda *a: None)
-    return res.p[0], float(np.mean(res.truth["bpf_hz"]))
+    from da_gen_kin import Track
+    if track is None:                               # v1.6: hover at the bin's range, 3 s
+        path, dur = phys.hover(d, 0.0, ALT), 3.0
+    else:                                           # v1.7: the labelled flight, three 1 s blocks
+        path, dur = None, 1.0
+    if path is not None:
+        res = phys.simulate(phys.PRESETS[preset], path, np.array([[0.0, 0.0, mic_h]]), dur,
+                            phys.Air(15.0, 70.0), phys.Options(seed=seed, **opts), progress=lambda *a: None)
+        return res.p[0], float(np.mean(res.truth["bpf_hz"]))
+    ps, bp = [], []
+    for j, (tt, xyz) in enumerate(track):
+        res = phys.simulate(phys.PRESETS[preset], Track(np.array(tt), np.array(xyz), smooth=1.0),
+                            np.array([[0.0, 0.0, mic_h]]), 1.0, phys.Air(15.0, 70.0),
+                            phys.Options(seed=seed + j, **opts), progress=lambda *a: None)
+        ps.append(res.p[0])
+        bp.append(np.mean(res.truth["bpf_hz"]))
+    return np.concatenate(ps), float(np.mean(bp))
+
+
+def load_tracks(index_csv):
+    """{session: (seq, xyz)} from the DDL labels (0.1 s clips: horizontal range, compass bearing,
+    altitude), positions in metres around the array."""
+    import csv
+    by = {}
+    for r in csv.DictReader(open(index_csv)):
+        by.setdefault(r["session"], []).append((int(r["seq"]), float(r["range_m"]), float(r["bearing_deg"]),
+                                                float(r["altitude_m"])))
+    out = {}
+    for s, v in by.items():
+        v = np.array(sorted(v))
+        b = np.radians(v[:, 2])
+        out[s] = (v[:, 0].astype(int), np.stack([v[:, 1] * np.sin(b), v[:, 1] * np.cos(b), v[:, 3]], 1))
+    return out
+
+
+def block_track(tracks, session, seq, half=6.0):
+    """Track samples (t from the block start, xyz) for the 1 s block starting at clip seq."""
+    sq, xyz = tracks[session]
+    m = (sq >= seq - half * 10) & (sq <= seq + 10 + half * 10)
+    if m.sum() < 20:
+        return None
+    t = (sq[m] - seq) * 0.1
+    keep = np.concatenate([[True], np.diff(t) > 0])
+    return t[keep].tolist(), xyz[m][keep].tolist()
 
 
 def main():
@@ -70,6 +114,8 @@ def main():
     ap.add_argument("--max-blocks", type=int, default=80)
     ap.add_argument("--opt", action="append", default=[], help="generator option key=value (both drones)")
     ap.add_argument("--tag", default="ddl_compare")
+    ap.add_argument("--hover", action="store_true", help="v1.6 method: hover at each bin's range instead of the labelled flights")
+    ap.add_argument("--index", default=os.path.join(ROOT, "dataset", "DDL-surrey", "derived", "ddl_index.csv"))
     ap.add_argument("--fig", default=os.path.join(HERE, "gen_fig"))
     a = ap.parse_args()
     opts = {k: float(v) for k, v in (o.split("=", 1) for o in a.opt)}
@@ -78,10 +124,26 @@ def main():
     fs, nper = int(z["fs"]), int(z["nperseg"])
     rng_all, drone_all = z["range_m"], z["drone"]
 
+    tracks = None if a.hover else load_tracks(a.index)
+    sess_all, seq_all = z["session"], z["seq"]
+    pick = np.random.default_rng(7)
     jobs, keys = [], []
     for code, (preset, edges) in DRONES.items():
         for lo, hi in zip(edges[:-1], edges[1:]):
-            jobs.append((preset, float(np.sqrt(lo * hi)), a.mic_height, opts, int(lo)))
+            job = (preset, float(np.sqrt(lo * hi)), a.mic_height, opts, int(lo))
+            if tracks is not None:                 # three labelled blocks of the bin, flown as tracks
+                idx = np.where((drone_all == code) & (rng_all >= lo) & (rng_all < hi))[0]
+                trs = []
+                for i in pick.permutation(idx):
+                    tr = block_track(tracks, str(sess_all[i]), int(seq_all[i]))
+                    if tr is not None:
+                        trs.append(tr)
+                    if len(trs) == 3:
+                        break
+                if len(trs) < 3:
+                    continue
+                job = job + (trs,)
+            jobs.append(job)
             keys.append((code, lo, hi))
     with Pool(2) as pool:
         sims = dict(zip(keys, pool.map(simulate, jobs, chunksize=1)))
@@ -96,6 +158,8 @@ def main():
                 continue
             if len(idx) > a.max_blocks:
                 idx = np.sort(rng.choice(idx, a.max_blocks, replace=False))
+            if (code, lo, hi) not in sims:
+                continue
             pg, bpf = sims[(code, lo, hi)]
             gen = []
             for b in range(3):
